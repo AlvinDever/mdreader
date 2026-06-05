@@ -170,7 +170,7 @@ export function Editor() {
 
       </div>
 
-      {/* ByteMD 样式修正：填满容器 + 预览行间距 */}
+      {/* ByteMD 样式：填满容器 + 预览行间距 */}
       <style>{`
         .bytemd { height: 100%; border: none; }
         .bytemd-body { overflow: auto; }
@@ -178,28 +178,30 @@ export function Editor() {
       `}</style>
 
       {/* Body: ByteMD editor/viewer */}
-      <div style={{ flex: 1, minHeight: 0 }}>
-        {editorMode === 'edit' && (
-          <ByteMDEditor
-            value={currentFileContent}
-            onChange={onChange}
-            plugins={plugins}
-            mode="tab"
-            placeholder="在此编辑 Markdown..."
-          />
-        )}
-        {editorMode === 'split' && (
-          <ByteMDEditor
-            value={currentFileContent}
-            onChange={onChange}
-            plugins={plugins}
-            mode="split"
-            placeholder="在此编辑 Markdown..."
-          />
-        )}
-        {editorMode === 'preview' && (
-          <ByteMDViewer value={currentFileContent} plugins={plugins} />
-        )}
+      <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
+        <div style={{ position: 'absolute', inset: 0 }}>
+          {editorMode === 'edit' && (
+            <ByteMDEditor
+              value={currentFileContent}
+              onChange={onChange}
+              plugins={plugins}
+              mode="tab"
+              placeholder="在此编辑 Markdown..."
+            />
+          )}
+          {editorMode === 'split' && (
+            <ByteMDEditor
+              value={currentFileContent}
+              onChange={onChange}
+              plugins={plugins}
+              mode="split"
+              placeholder="在此编辑 Markdown..."
+            />
+          )}
+          {editorMode === 'preview' && (
+            <ByteMDViewer value={currentFileContent} plugins={plugins} />
+          )}
+        </div>
       </div>
 
       {/* Delete confirm */}
