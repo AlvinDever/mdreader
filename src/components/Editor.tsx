@@ -2,24 +2,12 @@ import { useRef, useCallback, useState, useEffect } from 'react'
 import { useApp } from '../context/AppContext'
 import { TagDialog } from './TagDialog'
 import { tokens } from '../styles/tokens'
+import { Editor as ByteMDEditor, Viewer as ByteMDViewer } from '@bytemd/react'
+import gfm from '@bytemd/plugin-gfm'
+import highlight from '@bytemd/plugin-highlight'
+import 'bytemd/dist/index.css'
 
-// Super simple inline markdown — no external deps
-function simpleMarkdown(md: string): string {
-  if (!md) return ''
-  return md
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
-    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
-    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/`([^`]+)`/g, '<code>$1</code>')
-    .replace(/^- (.+)$/gm, '<li>$1</li>')
-    .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>')
-    .replace(/^(?!<[hul])(.+)$/gm, '<p>$1</p>')
-    .replace(/<p>\s*<\/p>/g, '')
-}
+const plugins = [gfm(), highlight()]
 
 const btnBase: React.CSSProperties = {
   padding: '4px 12px', borderRadius: 6, fontSize: tokens.fontSize.xs,
@@ -40,12 +28,10 @@ export function Editor() {
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const nameInputRef = useRef<HTMLInputElement>(null)
   const committingRef = useRef(false)
-  const bodyRef = useRef<HTMLDivElement>(null)
   const [confirming, setConfirming] = useState(false)
   const [isEditingName, setIsEditingName] = useState(false)
   const [editName, setEditName] = useState('')
   const [showTagDialog, setShowTagDialog] = useState(false)
-  const [splitRatio, setSplitRatio] = useState(0.4) // 4:6 default
 
   // Derive display name: strip .md extension
   const displayName = currentFileName.endsWith('.md')
@@ -57,14 +43,10 @@ export function Editor() {
     setEditName(displayName)
   }, [currentFileName])
 
-  const showEdit = editorMode === 'edit' || editorMode === 'split'
-  const showView = editorMode === 'preview' || editorMode === 'split'
-
-  const onChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const v = e.target.value
-    setCurrentFileContent(v)
+  const onChange = useCallback((value: string) => {
+    setCurrentFileContent(value)
     if (timerRef.current) clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(() => saveFile(v), 2000)
+    timerRef.current = setTimeout(() => saveFile(value), 2000)
   }, [setCurrentFileContent, saveFile])
 
   const handleDelete = useCallback(async () => {
@@ -76,12 +58,11 @@ export function Editor() {
   const startEditName = useCallback(() => {
     setEditName(displayName)
     setIsEditingName(true)
-    // Focus input on next tick after render
     setTimeout(() => nameInputRef.current?.select(), 0)
   }, [displayName])
 
   const commitEditName = useCallback(async () => {
-    if (committingRef.current) return // prevent double-invoke (Enter + blur)
+    if (committingRef.current) return
     committingRef.current = true
     const trimmed = editName.trim()
     if (trimmed && trimmed !== displayName) {
@@ -106,35 +87,7 @@ export function Editor() {
     }
   }, [commitEditName, cancelEditName])
 
-  // ---- Split divider drag ----
-  const onDividerMouseDown = useCallback((e: React.MouseEvent) => {
-    e.preventDefault()
-    const container = bodyRef.current
-    if (!container) return
-
-    const rect = container.getBoundingClientRect()
-    const dividerWidth = 4
-    const minRatio = 0.15
-    const maxRatio = 0.85
-
-    const onMouseMove = (ev: MouseEvent) => {
-      const x = ev.clientX - rect.left
-      const ratio = (x - dividerWidth / 2) / (rect.width - dividerWidth)
-      setSplitRatio(Math.min(maxRatio, Math.max(minRatio, ratio)))
-    }
-
-    const onMouseUp = () => {
-      document.removeEventListener('mousemove', onMouseMove)
-      document.removeEventListener('mouseup', onMouseUp)
-    }
-
-    document.addEventListener('mousemove', onMouseMove)
-    document.addEventListener('mouseup', onMouseUp)
-  }, [])
-
   if (!currentFilePath) return null
-
-  const previewHtml = simpleMarkdown(currentFileContent)
 
   return (
     <>
@@ -216,51 +169,28 @@ export function Editor() {
 
       </div>
 
-      {/* Body */}
-      <div ref={bodyRef} style={{ flex: 1, display: 'flex', minHeight: 0 }}>
-        {/* Editor pane */}
-        {showEdit && (
-          <textarea
+      {/* Body: ByteMD editor/viewer */}
+      <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
+        {editorMode === 'edit' && (
+          <ByteMDEditor
             value={currentFileContent}
             onChange={onChange}
+            plugins={plugins}
+            mode="tab"
             placeholder="在此编辑 Markdown..."
-            spellCheck={false}
-            style={{
-              width: showView ? `${splitRatio * 100}%` : '100%',
-              height: '100%',
-              padding: '16px 24px', fontFamily: 'monospace', fontSize: tokens.fontSize.sm,
-              lineHeight: 1.8, color: 'var(--color-textPrimary)',
-              background: 'var(--color-contentBg)',
-              border: 'none', outline: 'none', resize: 'none',
-            }}
           />
         )}
-
-        {/* Draggable divider — only in split mode */}
-        {showEdit && showView && (
-          <div
-            onMouseDown={onDividerMouseDown}
-            style={{
-              width: 4, cursor: 'col-resize', background: 'var(--color-border)',
-              flexShrink: 0, userSelect: 'none',
-              transition: 'background 150ms ease',
-            }}
-            onMouseEnter={e => { (e.target as HTMLElement).style.background = 'var(--color-accent)' }}
-            onMouseLeave={e => { (e.target as HTMLElement).style.background = 'var(--color-border)' }}
+        {editorMode === 'split' && (
+          <ByteMDEditor
+            value={currentFileContent}
+            onChange={onChange}
+            plugins={plugins}
+            mode="split"
+            placeholder="在此编辑 Markdown..."
           />
         )}
-
-        {/* Preview pane */}
-        {showView && (
-          <div
-            style={{
-              flex: showEdit ? '1 1 0' : '1 1 auto',
-              minWidth: 0, overflow: 'auto',
-              padding: '16px 24px', fontSize: tokens.fontSize.base, lineHeight: 1.8,
-              color: 'var(--color-textPrimary)', background: 'var(--color-contentSurface)',
-            }}
-            dangerouslySetInnerHTML={{ __html: previewHtml }}
-          />
+        {editorMode === 'preview' && (
+          <ByteMDViewer value={currentFileContent} plugins={plugins} />
         )}
       </div>
 
