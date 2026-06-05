@@ -170,6 +170,12 @@ export function Editor() {
 
       </div>
 
+      {/* ByteMD 样式修正：填满容器 + 预览行间距 */}
+      <style>{`
+        .bytemd { height: 100%; border: none; }
+        .bytemd-preview .markdown-body { line-height: 1.8; }
+      `}</style>
+
       {/* Body: ByteMD editor/viewer */}
       <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
         {editorMode === 'edit' && (
