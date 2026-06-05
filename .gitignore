@@ -17,6 +17,9 @@ dist-ssr
 *.zip
 *.tar.gz
 
+# Playwright MCP cache
+.playwright-mcp
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
