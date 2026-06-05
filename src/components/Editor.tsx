@@ -1,4 +1,4 @@
-import { useRef, useCallback, useState, useEffect, useMemo } from 'react'
+import { useRef, useCallback, useState, useEffect } from 'react'
 import { useApp } from '../context/AppContext'
 import { TagDialog } from './TagDialog'
 import { tokens } from '../styles/tokens'
