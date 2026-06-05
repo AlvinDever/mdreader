@@ -1,4 +1,4 @@
-import { useRef, useCallback, useState, useEffect } from 'react'
+import { useRef, useCallback, useState, useEffect, useMemo } from 'react'
 import { useApp } from '../context/AppContext'
 import { TagDialog } from './TagDialog'
 import { tokens } from '../styles/tokens'
@@ -29,10 +29,23 @@ export function Editor() {
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const nameInputRef = useRef<HTMLInputElement>(null)
   const committingRef = useRef(false)
+  const bodyRef = useRef<HTMLDivElement>(null)
   const [confirming, setConfirming] = useState(false)
   const [isEditingName, setIsEditingName] = useState(false)
   const [editName, setEditName] = useState('')
   const [showTagDialog, setShowTagDialog] = useState(false)
+  const [bodyHeight, setBodyHeight] = useState(0)
+
+  // 用 ResizeObserver 精确跟踪容器高度，不依赖 CSS 百分比
+  useEffect(() => {
+    const el = bodyRef.current
+    if (!el) return
+    const update = () => setBodyHeight(el.clientHeight)
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   // Derive display name: strip .md extension
   const displayName = currentFileName.endsWith('.md')
@@ -170,17 +183,16 @@ export function Editor() {
 
       </div>
 
-      {/* ByteMD 样式：填满容器 + 预览行间距 */}
+      {/* ByteMD 样式：行间距 */}
       <style>{`
         .bytemd { height: 100%; border: none; }
-        .bytemd-body { overflow: auto; }
         .bytemd-preview .markdown-body { line-height: 1.8; }
       `}</style>
 
-      {/* Body: ByteMD editor/viewer */}
-      <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
-        <div style={{ position: 'absolute', inset: 0 }}>
-          {editorMode === 'edit' && (
+      {/* Body: ByteMD editor/viewer — bodyHeight 由 ResizeObserver 精确计算 */}
+      <div ref={bodyRef} style={{ flex: 1, minHeight: 0 }}>
+        {bodyHeight > 0 && editorMode === 'edit' && (
+          <div style={{ height: bodyHeight }}>
             <ByteMDEditor
               value={currentFileContent}
               onChange={onChange}
@@ -188,8 +200,10 @@ export function Editor() {
               mode="tab"
               placeholder="在此编辑 Markdown..."
             />
-          )}
-          {editorMode === 'split' && (
+          </div>
+        )}
+        {bodyHeight > 0 && editorMode === 'split' && (
+          <div style={{ height: bodyHeight }}>
             <ByteMDEditor
               value={currentFileContent}
               onChange={onChange}
@@ -197,11 +211,11 @@ export function Editor() {
               mode="split"
               placeholder="在此编辑 Markdown..."
             />
-          )}
-          {editorMode === 'preview' && (
-            <ByteMDViewer value={currentFileContent} plugins={plugins} />
-          )}
-        </div>
+          </div>
+        )}
+        {bodyHeight > 0 && editorMode === 'preview' && (
+          <ByteMDViewer value={currentFileContent} plugins={plugins} />
+        )}
       </div>
 
       {/* Delete confirm */}
