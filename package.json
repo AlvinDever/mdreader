@@ -13,6 +13,7 @@
   "dependencies": {
     "@bytemd/plugin-gfm": "^1.22.0",
     "@bytemd/plugin-highlight": "^1.22.0",
+    "@bytemd/plugin-mermaid": "^1.22.0",
     "@bytemd/react": "^1.22.0",
     "@tamagui/config": "^2.1.0",
     "@tamagui/core": "^2.1.0",

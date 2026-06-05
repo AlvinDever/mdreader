@@ -69,7 +69,7 @@ const AppContext = createContext<AppState | null>(null)
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [viewMode, setViewMode] = useState<ViewMode>('editor')
-  const [editorMode, setEditorMode] = useState<EditorMode>('edit')
+  const [editorMode, setEditorMode] = useState<EditorMode>('split')
   const [currentFilePath, setCurrentFilePath] = useState<string | null>(null)
   const [currentFileContent, setCurrentFileContent] = useState('')
   const [currentFileName, setCurrentFileName] = useState('')

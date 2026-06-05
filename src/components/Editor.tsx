@@ -5,9 +5,10 @@ import { tokens } from '../styles/tokens'
 import { Editor as ByteMDEditor, Viewer as ByteMDViewer } from '@bytemd/react'
 import gfm from '@bytemd/plugin-gfm'
 import highlight from '@bytemd/plugin-highlight'
+import mermaid from '@bytemd/plugin-mermaid'
 import 'bytemd/dist/index.css'
 
-const plugins = [gfm(), highlight()]
+const plugins = [gfm(), highlight(), mermaid()]
 
 const btnBase: React.CSSProperties = {
   padding: '4px 12px', borderRadius: 6, fontSize: tokens.fontSize.xs,
