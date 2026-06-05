@@ -7,7 +7,6 @@ export type {
   SearchArchive,
   TagIndex,
   ViewMode,
-  EditorMode,
   IStorageAdapter,
 } from './models'
 

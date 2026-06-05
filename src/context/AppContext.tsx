@@ -1,12 +1,11 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
-import type { ViewMode, EditorMode, TreeNode, SearchResultItem, SearchArchive, TagIndex } from '../core/models'
+import type { ViewMode, TreeNode, SearchResultItem, SearchArchive, TagIndex } from '../core/models'
 import { FileManager, searchEngine, tagManager, importExport } from '../core'
 import { listSearchArchivesCmd } from '../core'
 
 interface AppState {
   // View
   viewMode: ViewMode
-  editorMode: EditorMode
 
   // Current file
   currentFilePath: string | null
@@ -40,7 +39,6 @@ interface AppState {
 
   // Actions
   setViewMode: (mode: ViewMode) => void
-  setEditorMode: (mode: EditorMode) => void
   setCurrentFolder: (folder: string) => void
 
   openFile: (path: string, name: string) => Promise<void>
@@ -69,7 +67,6 @@ const AppContext = createContext<AppState | null>(null)
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [viewMode, setViewMode] = useState<ViewMode>('editor')
-  const [editorMode, setEditorMode] = useState<EditorMode>('split')
   const [currentFilePath, setCurrentFilePath] = useState<string | null>(null)
   const [currentFileContent, setCurrentFileContent] = useState('')
   const [currentFileName, setCurrentFileName] = useState('')
@@ -395,7 +392,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const value: AppState = {
     viewMode, setViewMode,
-    editorMode, setEditorMode,
     currentFilePath, currentFileContent, currentFileName, isDirty,
     fileTree, isLoading, currentFolder, setCurrentFolder,
     searchQuery, searchResults, isSearching,
