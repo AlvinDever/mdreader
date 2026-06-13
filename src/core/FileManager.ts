@@ -1,5 +1,5 @@
 import { listDirectory, createFileCmd, createDirCmd, deleteFileCmd, renameFileCmd, readFile, writeFile, fileExistsCmd } from './TauriStorageAdapter'
-import type { FileInfo, TreeNode } from './models'
+import type { FileInfo, TreeNode, ReferenceCheckResult } from './models'
 
 export class FileManager {
   /**
@@ -15,6 +15,9 @@ export class FileManager {
       children: [],
       file_count: undefined,
       expanded: false,
+      is_referenced: f.is_referenced ?? false,
+      is_referenced_updated: false,
+      is_referenced_missing: false,
     }))
   }
 
@@ -76,4 +79,27 @@ export class FileManager {
   async fileExists(filePath: string): Promise<boolean> {
     return fileExistsCmd(filePath)
   }
+}
+
+/**
+ * Merge reference check results into the tree node structure.
+ * Pure function — no side effects.
+ */
+export function mergeReferenceStatus(
+  tree: TreeNode[],
+  checks: ReferenceCheckResult[]
+): TreeNode[] {
+  const map = new Map(checks.map(c => [c.path, c]))
+  function walk(nodes: TreeNode[]) {
+    for (const n of nodes) {
+      if (n.is_referenced) {
+        const status = map.get(n.path)
+        n.is_referenced_updated = status?.is_updated ?? false
+        n.is_referenced_missing = status?.is_missing ?? false
+      }
+      if (n.children && n.children.length > 0) walk(n.children)
+    }
+  }
+  walk(tree)
+  return tree
 }

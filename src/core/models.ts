@@ -10,6 +10,7 @@ export interface FileInfo {
   size: number
   modified_at: string   // ISO 8601
   is_dir: boolean
+  is_referenced: boolean
 }
 
 /** Virtual folder entry parsed from .files.md */
@@ -29,6 +30,9 @@ export interface TreeNode {
   children: TreeNode[]
   file_count?: number
   expanded?: boolean
+  is_referenced: boolean
+  is_referenced_updated: boolean
+  is_referenced_missing: boolean
 }
 
 /** Search result from MiniSearch */
@@ -51,11 +55,30 @@ export interface SearchArchive {
 /** Tag index: tag name → list of file paths */
 export type TagIndex = Record<string, string[]>
 
+/** Workspace metadata */
+export interface WorkspaceInfo {
+  name: string
+  file_count: number
+}
+
 /** App view modes */
 export type ViewMode = 'editor' | 'search' | 'archive' | 'tagSearch'
 
 /** Editor display mode */
 export type EditorMode = 'edit' | 'preview' | 'split'
+
+/** Reference file tracking info */
+export interface ReferenceInfo {
+  source_path: string
+  source_modified_at: string
+}
+
+/** Result from check_references command */
+export interface ReferenceCheckResult {
+  path: string
+  is_updated: boolean
+  is_missing: boolean
+}
 
 /** Storage adapter interface (design doc Section 5.3) */
 export interface IStorageAdapter {
