@@ -3,37 +3,7 @@ import { useApp } from '../context/AppContext'
 import { importExport } from '../core'
 import { FileTree } from './FileTree'
 import { tokens } from '../styles/tokens'
-
-// ---- SVG Icons ----
-
-const DarkModeIcon = ({ isDark }: { isDark: boolean }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" width="18" height="18">
-    {isDark ? (
-      <>
-        <circle cx="12" cy="12" r="5" />
-        <line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" />
-        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-        <line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" />
-        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-      </>
-    ) : (
-      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-    )}
-  </svg>
-)
-
-const TagIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14">
-    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-    <line x1="7" y1="7" x2="7.01" y2="7" />
-  </svg>
-)
-
-const ArchiveIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14">
-    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-  </svg>
-)
+import { Sun, Moon, Tag, Archive, Search, FilePlus, FolderPlus, Download, Link, FileOutput, Hash, Pencil, X } from 'lucide-react'
 
 // ---- Styles ----
 
@@ -222,45 +192,27 @@ export function Sidebar({ isDark, onToggleDarkMode }: SidebarProps) {
           <span style={{ fontWeight: 600, fontSize: tokens.fontSize.sm, color: 'var(--color-textPrimary)' }}>当前工作区: {activeWorkspace || 'Default'}</span>
           <span style={{ flex: 1 }} />
           <button style={toolbarBtnStyle} onClick={() => setViewMode('search')} aria-label="搜索 (Ctrl+K)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" width="18" height="18">
-              <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
+            <Search size={18} strokeWidth={2} />
           </button>
-          <button style={toolbarBtnStyle} onClick={onToggleDarkMode} aria-label="深色模式"><DarkModeIcon isDark={isDark} /></button>
+          <button style={toolbarBtnStyle} onClick={onToggleDarkMode} aria-label="深色模式">{isDark ? <Moon size={18} strokeWidth={2} /> : <Sun size={18} strokeWidth={2} />}</button>
         </div>
 
         {/* Action bar */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 2, padding: '8px 16px' }}>
           <button style={toolbarBtnStyle} onClick={createNewFile} title="新建文件">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" width="18" height="18">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" /><line x1="12" y1="18" x2="12" y2="12" /><line x1="9" y1="15" x2="15" y2="15" />
-            </svg>
+            <FilePlus size={18} strokeWidth={2} />
           </button>
           <button style={toolbarBtnStyle} onClick={createNewFolder} title="新建文件夹">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" width="18" height="18">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-              <line x1="12" y1="11" x2="12" y2="17" /><line x1="9" y1="14" x2="15" y2="14" />
-            </svg>
+            <FolderPlus size={18} strokeWidth={2} />
           </button>
           <button style={toolbarBtnStyle} onClick={importFile} title="导入文件">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" width="18" height="18">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="12" y1="18" x2="12" y2="12" /><line x1="9" y1="15" x2="15" y2="15" />
-            </svg>
+            <Download size={18} strokeWidth={2} />
           </button>
           <button style={toolbarBtnStyle} onClick={addReference} title="添加引用文件">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" width="18" height="18">
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-            </svg>
+            <Link size={18} strokeWidth={2} />
           </button>
           <button style={toolbarBtnStyle} onClick={handleExportZip} title="导出 ZIP">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" width="18" height="18">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
+            <FileOutput size={18} strokeWidth={2} />
           </button>
         </div>
 
@@ -272,20 +224,16 @@ export function Sidebar({ isDark, onToggleDarkMode }: SidebarProps) {
         {/* Fixed bottom entries */}
         <div style={footerAreaStyle}>
           <button style={footerEntryStyle} onClick={() => setViewMode('tagSearch')}>
-            <span style={{ color: 'var(--color-textTertiary)', display: 'flex' }}><TagIcon /></span>
+            <span style={{ color: 'var(--color-textTertiary)', display: 'flex' }}><Tag size={14} strokeWidth={2} /></span>
             <span style={labelStyle}>标签搜索</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="10" height="10" style={{ color: 'var(--color-textTertiary)' }}>
-              <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
-            </svg>
+            <Hash size={10} strokeWidth={2} style={{ color: 'var(--color-textTertiary)' }} />
             <span style={badgeStyle}>{tagCount}</span>
           </button>
 
           <button style={footerEntryStyle} onClick={() => setViewMode('archive')}>
-            <span style={{ color: 'var(--color-textTertiary)', display: 'flex' }}><ArchiveIcon /></span>
+            <span style={{ color: 'var(--color-textTertiary)', display: 'flex' }}><Archive size={14} strokeWidth={2} /></span>
             <span style={labelStyle}>搜索归档</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="10" height="10" style={{ color: 'var(--color-textTertiary)' }}>
-              <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
-            </svg>
+            <Hash size={10} strokeWidth={2} style={{ color: 'var(--color-textTertiary)' }} />
             <span style={badgeStyle}>{archives.length}</span>
           </button>
         </div>
@@ -377,12 +325,12 @@ export function Sidebar({ isDark, onToggleDarkMode }: SidebarProps) {
                     onClick={e => { e.stopPropagation(); setEditingWs(ws.name); setWsEditName(ws.name) }}
                     style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-textTertiary)', fontSize: 12, padding: 0, lineHeight: 1, opacity: 0.6 }}
                     title="重命名"
-                  >✏️</button>
+                  ><Pencil size={12} strokeWidth={2} /></button>
                   <button
                     onClick={e => { e.stopPropagation(); setConfirmDeleteWs(ws.name) }}
                     style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-danger)', fontSize: 13, padding: 0, lineHeight: 1, opacity: 0.7 }}
                     title="删除"
-                  >✕</button>
+                  ><X size={13} strokeWidth={2} /></button>
                 </div>
               )
             })

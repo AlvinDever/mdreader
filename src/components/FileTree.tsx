@@ -2,29 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import type { TreeNode } from '../core/models'
 import { useApp } from '../context/AppContext'
 import { tokens } from '../styles/tokens'
-
-// ---- SVG Icons ----
-
-const ChevronRight = ({ collapsed }: { collapsed: boolean }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="14" height="14"
-    style={{ transform: collapsed ? 'rotate(-90deg)' : 'rotate(0deg)', transition: 'transform 150ms ease', flexShrink: 0, color: 'var(--color-textTertiary)' }}>
-    <polyline points="6 9 12 15 18 9" />
-  </svg>
-)
-
-const FolderIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" style={{ color: '#F59E0B', flexShrink: 0 }}>
-    <path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
-  </svg>
-)
-
-const FileIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16"
-    style={{ color: 'var(--color-accent)', flexShrink: 0 }}>
-    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-    <polyline points="14 2 14 8 20 8" />
-  </svg>
-)
+import { ChevronRight as ChevronRightIcon, Folder, File, Link as LinkIcon, TriangleAlert, FolderOpen, Trash2 } from 'lucide-react'
 
 // ---- Styles ----
 
@@ -199,12 +177,12 @@ function TreeNodeItem({ node, depth, activePath, dragSourceRef, setDragSourcePat
           }
         }}
       >
-        {isDir && <ChevronRight collapsed={!expanded} />}
+        {isDir && <ChevronRightIcon size={14} strokeWidth={2.5} style={{ transform: !expanded ? 'rotate(-90deg)' : 'rotate(0deg)', transition: 'transform 150ms ease', flexShrink: 0, color: 'var(--color-textTertiary)' }} />}
         {!isDir && <span style={{ width: 14, flexShrink: 0 }} />}
-        {node.is_dir ? <FolderIcon /> : (isReferenced ? (
-          <span style={{ fontSize: 14, flexShrink: 0 }}>{isReferencedMissing ? '⚠️' : '🔗'}</span>
+        {node.is_dir ? <Folder size={16} fill="#F59E0B" stroke="none" style={{ flexShrink: 0 }} /> : (isReferenced ? (
+          <span style={{ fontSize: 14, flexShrink: 0, display: 'flex', alignItems: 'center' }}>{isReferencedMissing ? <TriangleAlert size={14} strokeWidth={2} color="#EF4444" /> : <LinkIcon size={14} strokeWidth={2} />}</span>
         ) : (
-          <FileIcon />
+          <File size={16} strokeWidth={2} style={{ color: 'var(--color-accent)', flexShrink: 0 }} />
         ))}
         <span style={{
           flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0,
@@ -369,9 +347,7 @@ export function FileTree() {
             }
           }}
         >
-          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" style={{ color: '#F59E0B', flexShrink: 0 }}>
-            <path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
-          </svg>
+          <FolderOpen size={16} fill="#F59E0B" style={{ flexShrink: 0 }} />
           <span style={{ flex: 1, fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)' }}>
             拖到此处移至根目录
           </span>
@@ -413,11 +389,7 @@ export function FileTree() {
             whiteSpace: 'nowrap',
           }}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14"
-            style={{ color: 'var(--color-accent)', flexShrink: 0 }}>
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-          </svg>
+          <File size={14} strokeWidth={2} style={{ color: 'var(--color-accent)', flexShrink: 0 }} />
           <span>{dragSourcePath?.split('/').pop()?.replace('.md', '') || dragSourcePath}</span>
         </div>
       )}
@@ -500,7 +472,7 @@ export function FileTree() {
                 }}
                 onMouseEnter={e => { e.currentTarget.style.background = 'var(--color-sidebarHover)' }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'none' }}
-                >🗑 删除文件夹</button>
+                ><Trash2 size={14} strokeWidth={2} style={{ flexShrink: 0 }} /> 删除文件夹</button>
               </>
             ) : contextMenu.isReferenced ? (
               <>

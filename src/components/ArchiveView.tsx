@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { deleteSearchArchiveCmd } from '../core'
 import { tokens } from '../styles/tokens'
+import { Search, Trash2, ChevronRight } from 'lucide-react'
 
 interface ArchiveMenuState {
   x: number
@@ -63,9 +64,7 @@ export function ArchiveView() {
                 alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                 color: 'var(--color-accent)',
               }}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
-                  <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
+                <Search size={16} strokeWidth={2} />
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 600, fontSize: tokens.fontSize.sm, color: 'var(--color-textPrimary)' }}>
@@ -75,10 +74,7 @@ export function ArchiveView() {
                   📅 {new Date(a.timestamp).toLocaleString('zh-CN')} · 匹配 {a.count} 个文件
                 </div>
               </div>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16"
-                style={{ color: 'var(--color-textTertiary)', flexShrink: 0 }}>
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
+              <ChevronRight size={16} strokeWidth={2} style={{ color: 'var(--color-textTertiary)', flexShrink: 0 }} />
             </div>
           ))
         )}
@@ -118,7 +114,7 @@ export function ArchiveView() {
           >
             <button
               onClick={() => {
-                const { id, keywords } = contextMenu
+                const { id } = contextMenu
                 setContextMenu(null)
                 setConfirmDeleteId(id)
               }}
@@ -135,7 +131,7 @@ export function ArchiveView() {
               onMouseEnter={e => { e.currentTarget.style.background = 'var(--color-sidebarHover)' }}
               onMouseLeave={e => { e.currentTarget.style.background = 'none' }}
             >
-              🗑 删除归档
+              <Trash2 size={14} strokeWidth={2} /> 删除归档
             </button>
           </div>
         </div>

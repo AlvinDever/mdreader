@@ -7,6 +7,7 @@ import gfm from '@bytemd/plugin-gfm'
 import highlight from '@bytemd/plugin-highlight'
 import mermaid from '@bytemd/plugin-mermaid'
 import 'bytemd/dist/index.css'
+import { Link, TriangleAlert, Eye } from 'lucide-react'
 
 const plugins = [gfm(), highlight(), mermaid()]
 
@@ -102,7 +103,7 @@ export function Editor() {
               background: currentFileReferenceMissing ? 'rgba(239,68,68,0.12)' : 'rgba(59,130,246,0.12)',
               color: currentFileReferenceMissing ? '#EF4444' : '#3B82F6',
             }}>
-              {currentFileReferenceMissing ? '⚠️ 源不存在' : '🔗 引用 · 只读'}
+              {currentFileReferenceMissing ? <><TriangleAlert size={12} strokeWidth={2} />{' 源不存在'}</> : <><Link size={12} strokeWidth={2} />{' 引用 · 只读'}</>}
             </span>
             <span style={{ fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               源: {currentFileReference?.source_path}
@@ -111,7 +112,7 @@ export function Editor() {
 
           {/* 引用文件 — 操作行: 按钮 */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0, padding: '8px 20px', borderBottom: '1px solid var(--color-border)' }}>
-            <span style={{ fontSize: tokens.fontSize.xs, color: 'var(--color-textSecondary)' }}>📝 只读</span>
+            <span style={{ fontSize: tokens.fontSize.xs, color: 'var(--color-textSecondary)', display: 'flex', alignItems: 'center', gap: 4 }}><Eye size={12} strokeWidth={2} /> 只读</span>
             <span style={{ flex: 1 }} />
             <button onClick={async () => { await convertToLocal(currentFilePath!); }} style={{
               ...btnBase, background: 'var(--color-accent)', color: '#FFF',
