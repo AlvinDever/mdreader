@@ -211,6 +211,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
+  const refreshFileTree = useCallback(async () => {
+    setIsLoading(true)
+    try {
+      const tree = await fileManager.current.buildFileTree('')
+      setFileTree(tree)
+    } catch (e) {
+      console.error('Failed to build file tree:', e)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+
+  const refreshTags = useCallback(async () => {
+    const tags = await tagManager.getTags(currentFilePath || '')
+    setCurrentFileTags(tags)
+    setTagIndex(tagManager.getTagIndex())
+  }, [currentFilePath])
+
+  const refreshArchives = useCallback(async () => {
+    try {
+      const list = await listSearchArchivesCmd()
+      setArchives(list)
+    } catch {
+      // Archives may not exist yet
+    }
+  }, [])
+
+  // ── Reference file actions (must be after refreshFileTree / refreshArchives) ──
+
   const addReference = useCallback(async () => {
     try {
       const { open } = await import('@tauri-apps/plugin-dialog')
@@ -265,33 +294,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await tauriMsg(String(e), { title: '删除引用失败', kind: 'error' })
     }
   }, [currentFilePath, refreshFileTree])
-
-  const refreshFileTree = useCallback(async () => {
-    setIsLoading(true)
-    try {
-      const tree = await fileManager.current.buildFileTree('')
-      setFileTree(tree)
-    } catch (e) {
-      console.error('Failed to build file tree:', e)
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
-
-  const refreshTags = useCallback(async () => {
-    const tags = await tagManager.getTags(currentFilePath || '')
-    setCurrentFileTags(tags)
-    setTagIndex(tagManager.getTagIndex())
-  }, [currentFilePath])
-
-  const refreshArchives = useCallback(async () => {
-    try {
-      const list = await listSearchArchivesCmd()
-      setArchives(list)
-    } catch {
-      // Archives may not exist yet
-    }
-  }, [])
 
   const openFile = useCallback(async (path: string, name: string) => {
     try {
