@@ -221,7 +221,7 @@ export function Editor() {
         {isReferenced && (
           <div style={{
             position: 'absolute', inset: 0, zIndex: 10,
-            background: 'transparent',
+            background: 'transparent', pointerEvents: 'none',
           }} />
         )}
       </div>

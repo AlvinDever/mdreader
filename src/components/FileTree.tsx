@@ -68,13 +68,11 @@ interface TreeNodeItemProps {
   dropTarget: string | null
   setDropTarget: (path: string | null) => void
   onFileDrop: (sourcePath: string, targetDir: string) => void
-  onConvertToLocal: (path: string) => void
-  onDeleteReference: (path: string) => void
 }
 
 // ---- Tree Node Component ----
 
-function TreeNodeItem({ node, depth, activePath, dragSourceRef, setDragSourcePath, dropTarget, setDropTarget, onFileDrop, onConvertToLocal, onDeleteReference }: TreeNodeItemProps) {
+function TreeNodeItem({ node, depth, activePath, dragSourceRef, setDragSourcePath, dropTarget, setDropTarget, onFileDrop }: TreeNodeItemProps) {
   const { openFile, currentFolder, setCurrentFolder } = useApp()
   const hasChildren = node.children && node.children.length > 0
   const isDir = node.is_dir || hasChildren
@@ -240,8 +238,6 @@ function TreeNodeItem({ node, depth, activePath, dragSourceRef, setDragSourcePat
               dropTarget={dropTarget}
               setDropTarget={setDropTarget}
               onFileDrop={onFileDrop}
-              onConvertToLocal={onConvertToLocal}
-              onDeleteReference={onDeleteReference}
             />
           ))}
         </div>
@@ -393,8 +389,6 @@ export function FileTree() {
           dropTarget={dropTarget}
           setDropTarget={setDropTarget}
           onFileDrop={handleFileDrop}
-          onConvertToLocal={convertToLocal}
-          onDeleteReference={deleteReference}
         />
       ))}
 
