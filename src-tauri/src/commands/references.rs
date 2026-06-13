@@ -159,11 +159,11 @@ pub fn check_references(app: tauri::AppHandle) -> Result<Vec<ReferenceCheckResul
     }
 
     let entries: Vec<(String, ReferenceInfo)> = refs.into_iter().collect();
-    let chunk_size = entries.len().div_ceil(10).max(1);
+    const CHUNK_SIZE: usize = 10;
     let (tx, rx) = mpsc::channel();
     let timeout = Duration::from_secs(1);
 
-    for chunk in entries.chunks(chunk_size) {
+    for chunk in entries.chunks(CHUNK_SIZE) {
         let chunk: Vec<(String, ReferenceInfo)> = chunk.to_vec();
         let tx = tx.clone();
         std::thread::spawn(move || {
