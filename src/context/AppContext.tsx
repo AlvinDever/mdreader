@@ -1,11 +1,24 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
-import type { ViewMode, TreeNode, SearchResultItem, SearchArchive, TagIndex } from '../core/models'
-import { FileManager, searchEngine, tagManager, importExport } from '../core'
+import type { ViewMode, TreeNode, SearchResultItem, SearchArchive, TagIndex, WorkspaceInfo } from '../core/models'
+import type { ReferenceInfo } from '../core/models'
+import { FileManager, searchEngine, tagManager, importExport, workspaceManager } from '../core'
+import { addReferenceCmd, convertReferenceCmd, deleteReferenceCmd, checkReferencesCmd, getReferenceInfoCmd } from '../core'
 import { listSearchArchivesCmd } from '../core'
+import { mergeReferenceStatus } from '../core/FileManager'
 
 interface AppState {
   // View
   viewMode: ViewMode
+
+  // Workspace
+  activeWorkspace: string | null
+  workspaceList: WorkspaceInfo[]
+  refreshWorkspaces: () => Promise<void>
+  switchWorkspace: (name: string | null) => Promise<void>
+  createWorkspace: (name: string) => Promise<WorkspaceInfo>
+  deleteWorkspace: (name: string) => Promise<void>
+  renameWorkspace: (oldName: string, newName: string) => Promise<void>
+  reorderWorkspaces: (orderedNames: string[]) => Promise<void>
 
   // Current file
   currentFilePath: string | null
@@ -30,6 +43,13 @@ interface AppState {
   // Archives
   archives: SearchArchive[]
 
+  // References
+  currentFileReference: ReferenceInfo | null
+  currentFileReferenceMissing: boolean
+  addReference: () => Promise<void>
+  convertToLocal: (path: string) => Promise<void>
+  deleteReference: (path: string) => Promise<void>
+
   // Dialog states
   showNewFolderDialog: boolean
   newFolderName: string
@@ -44,7 +64,7 @@ interface AppState {
   openFile: (path: string, name: string) => Promise<void>
   saveFile: (content?: string) => Promise<void>
   createNewFile: () => Promise<void>
-  createNewFolder: () => Promise<void>
+  createNewFolder: () => void
   importFile: () => Promise<void>
 
   refreshFileTree: () => Promise<void>
@@ -80,6 +100,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [tagIndex, setTagIndex] = useState<TagIndex>({})
   const [currentFileTags, setCurrentFileTags] = useState<string[]>([])
   const [archives, setArchives] = useState<SearchArchive[]>([])
+  const [currentFileReference, setCurrentFileReference] = useState<ReferenceInfo | null>(null)
+  const [currentFileReferenceMissing, setCurrentFileReferenceMissing] = useState(false)
+  const [activeWorkspace, setActiveWorkspace] = useState<string | null>(null)
+  const [workspaceList, setWorkspaceList] = useState<WorkspaceInfo[]>([])
   const [showNewFolderDialog, setShowNewFolderDialog] = useState(false)
   const [newFolderName, setNewFolderName] = useState('')
   const newFolderNameRef = useRef('')
@@ -87,21 +111,160 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const fileManager = useRef(new FileManager())
   const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
-  // Initialize
-  useEffect(() => {
-    const init = async () => {
-      await refreshFileTree()
-      await refreshArchives()
-      try {
-        await searchEngine.rebuildIndex()
-        await tagManager.initialize()
-        setTagIndex(tagManager.getTagIndex())
-      } catch (e) {
-        console.error('Failed to initialize search/tags:', e)
-      }
+  // Refresh workspace list from backend
+  const refreshWorkspaces = useCallback(async () => {
+    try {
+      const list = await workspaceManager.list()
+      setWorkspaceList(list)
+    } catch (e) {
+      console.error('Failed to list workspaces:', e)
     }
-    init()
   }, [])
+
+  // Switch workspace and reload all data
+  const switchWorkspace = useCallback(async (name: string | null) => {
+    try {
+      await workspaceManager.setActive(name)
+      setActiveWorkspace(name)
+      // Close current file
+      setCurrentFilePath(null)
+      setCurrentFileName('')
+      setCurrentFileContent('')
+      setIsDirty(false)
+      // Reload everything
+      const tree = await fileManager.current.buildFileTree('')
+      setFileTree(tree)
+      // Reload search index
+      await searchEngine.rebuildIndex()
+      // Reload tags
+      await tagManager.initialize()
+      setTagIndex(tagManager.getTagIndex())
+      setCurrentFileTags([])
+      setCurrentFileReference(null)
+      setCurrentFileReferenceMissing(false)
+      // Reload archives
+      const list = await listSearchArchivesCmd()
+      setArchives(list)
+      // Check reference updates
+      try {
+        const checks = await checkReferencesCmd()
+        setFileTree(prev => mergeReferenceStatus(prev, checks))
+      } catch (e) {
+        console.error('Failed to check references:', e)
+      }
+      // Refresh workspace list to update file counts
+      await refreshWorkspaces()
+    } catch (e) {
+      console.error('Failed to switch workspace:', e)
+    }
+  }, [refreshWorkspaces])
+
+  const createWorkspaceAction = useCallback(async (name: string): Promise<WorkspaceInfo> => {
+    try {
+      const ws = await workspaceManager.create(name)
+      await refreshWorkspaces()
+      return ws
+    } catch (e) {
+      const { message: tauriMsg } = await import('@tauri-apps/plugin-dialog')
+      await tauriMsg(String(e), { title: '创建失败', kind: 'error' })
+      throw e
+    }
+  }, [refreshWorkspaces])
+
+  const deleteWorkspaceAction = useCallback(async (name: string): Promise<void> => {
+    try {
+      await workspaceManager.delete(name)
+      if (activeWorkspace === name) {
+        await switchWorkspace("Default")
+      }
+      await refreshWorkspaces()
+    } catch (e) {
+      const { message: tauriMsg } = await import('@tauri-apps/plugin-dialog')
+      await tauriMsg(String(e), { title: '删除失败', kind: 'error' })
+    }
+  }, [refreshWorkspaces, activeWorkspace, switchWorkspace])
+
+  const renameWorkspaceAction = useCallback(async (oldName: string, newName: string): Promise<void> => {
+    try {
+      await workspaceManager.rename(oldName, newName)
+      if (activeWorkspace === oldName) {
+        setActiveWorkspace(newName)
+      }
+      await refreshWorkspaces()
+    } catch (e) {
+      const { message: tauriMsg } = await import('@tauri-apps/plugin-dialog')
+      await tauriMsg(String(e), { title: '重命名失败', kind: 'error' })
+    }
+  }, [refreshWorkspaces, activeWorkspace])
+
+  const reorderWorkspacesAction = useCallback(async (orderedNames: string[]) => {
+    // Update local state immediately
+    setWorkspaceList(prev => {
+      const map = new Map(prev.map(w => [w.name, w]))
+      return orderedNames.map(n => map.get(n)!).filter(Boolean)
+    })
+    // Persist to disk (fire-and-forget)
+    try {
+      await workspaceManager.saveOrder(orderedNames)
+    } catch (e) {
+      console.error('保存工作区排序失败:', e)
+    }
+  }, [])
+
+  const addReference = useCallback(async () => {
+    try {
+      const { open } = await import('@tauri-apps/plugin-dialog')
+      const selected = await open({
+        multiple: false,
+        filters: [{ name: 'Markdown', extensions: ['md'] }],
+      })
+      if (!selected) return
+      const sourcePath = typeof selected === 'string' ? selected : (selected as string)
+      await addReferenceCmd(sourcePath, currentFolder)
+      await refreshFileTree()
+      const checks = await checkReferencesCmd()
+      setFileTree(prev => mergeReferenceStatus(prev, checks))
+    } catch (e) {
+      const { message: tauriMsg } = await import('@tauri-apps/plugin-dialog')
+      await tauriMsg(String(e), { title: '添加引用失败', kind: 'error' })
+    }
+  }, [currentFolder, refreshFileTree])
+
+  const convertToLocal = useCallback(async (path: string) => {
+    try {
+      await convertReferenceCmd(path)
+      if (currentFilePath === path) {
+        setCurrentFileReference(null)
+        setCurrentFileReferenceMissing(false)
+      }
+      await refreshFileTree()
+      const checks = await checkReferencesCmd()
+      setFileTree(prev => mergeReferenceStatus(prev, checks))
+    } catch (e) {
+      const { message: tauriMsg } = await import('@tauri-apps/plugin-dialog')
+      await tauriMsg(String(e), { title: '转换失败', kind: 'error' })
+    }
+  }, [currentFilePath, refreshFileTree])
+
+  const deleteReferenceAction = useCallback(async (path: string) => {
+    try {
+      await deleteReferenceCmd(path)
+      if (currentFilePath === path) {
+        setCurrentFilePath(null)
+        setCurrentFileName('')
+        setCurrentFileContent('')
+        setCurrentFileReference(null)
+        setCurrentFileReferenceMissing(false)
+        setIsDirty(false)
+      }
+      await refreshFileTree()
+      const checks = await checkReferencesCmd()
+      setFileTree(prev => mergeReferenceStatus(prev, checks))
+    } catch (e) {
+      const { message: tauriMsg } = await import('@tauri-apps/plugin-dialog')
+      await tauriMsg(String(e), { title: '删除引用失败', kind: 'error' })
+    }
+  }, [currentFilePath, refreshFileTree])
 
   const refreshFileTree = useCallback(async () => {
     setIsLoading(true)
@@ -132,22 +295,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const openFile = useCallback(async (path: string, name: string) => {
     try {
-      const [content, tags] = await Promise.all([
+      const [content, tags, refInfo] = await Promise.all([
         fileManager.current.readFile(path),
         tagManager.getTags(path),
+        getReferenceInfoCmd(path),
       ])
-      // Derive parent folder from file path
       const lastSep = path.lastIndexOf('/')
       const parentFolder = lastSep >= 0 ? path.substring(0, lastSep) : ''
 
-      // All state updates are synchronous → batched into single render by React 18
       setCurrentFilePath(path)
       setCurrentFileName(name)
       setCurrentFileContent(content)
       setCurrentFileTags(tags)
       setCurrentFolder(parentFolder)
+      setCurrentFileReference(refInfo ?? null)
+      setCurrentFileReferenceMissing(false)
       setIsDirty(false)
       setViewMode('editor')
+
+      // Check reference updates for the tree
+      if (refInfo) {
+        const checks = await checkReferencesCmd()
+        setFileTree(prev => mergeReferenceStatus(prev, checks))
+        const openedCheck = checks.find(c => c.path === path)
+        setCurrentFileReferenceMissing(openedCheck?.is_missing ?? false)
+      }
     } catch (e) {
       console.error('Failed to open file:', e)
     }
@@ -228,6 +400,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const deleteCurrentFile = useCallback(async () => {
     if (!currentFilePath) return
+    if (currentFileReference) {
+      alert('引用文件不能删除，请先转为本地文件')
+      return
+    }
     try {
       await fileManager.current.deleteFile(currentFilePath)
       setCurrentFilePath(null)
@@ -239,7 +415,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       console.error('Failed to delete file:', e)
     }
-  }, [currentFilePath, refreshFileTree])
+  }, [currentFilePath, currentFileReference, refreshFileTree])
 
   const moveFile = useCallback(async (sourcePath: string, targetDir: string) => {
     if (!sourcePath || targetDir === undefined) return
@@ -288,6 +464,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const deletePath = useCallback(async (path: string) => {
     if (!path) return
+    // Check if path is a referenced file
+    try {
+      const refInfo = await getReferenceInfoCmd(path)
+      if (refInfo) {
+        alert('引用文件不能删除，请先转为本地文件')
+        return
+      }
+    } catch {
+      // If check fails, proceed with deletion
+    }
     try {
       // If the deleted path is or contains the current file, reset editor
       if (currentFilePath === path || currentFilePath?.startsWith(path + '/')) {
@@ -390,13 +576,53 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [currentFilePath, currentFileContent, refreshFileTree, refreshTags])
 
+  // Initialize — placed after all function declarations to satisfy react-hooks/immutability
+  useEffect(() => {
+    const init = async () => {
+      await refreshWorkspaces()
+      // Restore active workspace and sync to Rust managed state
+      const active = await workspaceManager.getActive()
+      await workspaceManager.setActive(active)
+      setActiveWorkspace(active)
+      await refreshFileTree()
+      await refreshArchives()
+      try {
+        await searchEngine.rebuildIndex()
+        await tagManager.initialize()
+        setTagIndex(tagManager.getTagIndex())
+        // Check reference statuses
+        try {
+          const checks = await checkReferencesCmd()
+          setFileTree(prev => mergeReferenceStatus(prev, checks))
+        } catch (e) {
+          console.error('Failed to check references:', e)
+        }
+      } catch (e) {
+        console.error('Failed to initialize search/tags:', e)
+      }
+    }
+    init()
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- init effect intentionally runs once on mount
+  }, [])
+
   const value: AppState = {
     viewMode, setViewMode,
+    activeWorkspace, workspaceList,
+    refreshWorkspaces, switchWorkspace,
+    createWorkspace: createWorkspaceAction,
+    deleteWorkspace: deleteWorkspaceAction,
+    renameWorkspace: renameWorkspaceAction,
+    reorderWorkspaces: reorderWorkspacesAction,
     currentFilePath, currentFileContent, currentFileName, isDirty,
     fileTree, isLoading, currentFolder, setCurrentFolder,
     searchQuery, searchResults, isSearching,
     tagIndex, currentFileTags,
     archives,
+    currentFileReference,
+    currentFileReferenceMissing,
+    addReference,
+    convertToLocal,
+    deleteReference: deleteReferenceAction,
     openFile, saveFile, createNewFile, createNewFolder, importFile,
     refreshFileTree, refreshTags, refreshArchives,
     search, clearSearch,
@@ -410,10 +636,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useApp(): AppState {
   const ctx = useContext(AppContext)
   if (!ctx) throw new Error('useApp must be used within AppProvider')
   return ctx
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export { importExport }
