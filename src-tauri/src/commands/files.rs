@@ -1,30 +1,14 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
-/// Get the app data directory: ~/.mdreader/
-fn app_dir(_app: &tauri::AppHandle) -> PathBuf {
-    let home = dirs_next().unwrap_or_else(|| PathBuf::from("."));
-    home.join(".mdreader")
-}
+use super::workspace;
 
 fn files_dir(app: &tauri::AppHandle) -> PathBuf {
-    app_dir(app).join("files")
-}
-
-fn dirs_next() -> Option<PathBuf> {
-    #[cfg(target_os = "windows")]
-    {
-        std::env::var("USERPROFILE").ok().map(PathBuf::from)
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        std::env::var("HOME").ok().map(PathBuf::from)
-    }
+    workspace::files_dir(app)
 }
 
 fn ensure_dirs(app: &tauri::AppHandle) -> std::io::Result<()> {
     fs::create_dir_all(files_dir(app))?;
-    fs::create_dir_all(app_dir(app).join("meta"))?;
     Ok(())
 }
 
@@ -37,6 +21,7 @@ pub struct FileInfo {
     pub size: u64,
     pub modified_at: String, // ISO 8601
     pub is_dir: bool,
+    pub is_referenced: bool,
 }
 
 // ---- Commands ----
@@ -44,6 +29,7 @@ pub struct FileInfo {
 #[tauri::command]
 pub fn list_directory(app: tauri::AppHandle, dir_path: String) -> Result<Vec<FileInfo>, String> {
     ensure_dirs(&app).map_err(|e| e.to_string())?;
+    let ref_map = super::references::load_references(&app).unwrap_or_default();
     let base = files_dir(&app);
     let target = if dir_path.is_empty() {
         base.clone()
@@ -74,6 +60,8 @@ pub fn list_directory(app: tauri::AppHandle, dir_path: String) -> Result<Vec<Fil
             .to_string()
             .replace('\\', "/");
 
+        let is_ref = ref_map.contains_key(&rel_path);
+
         entries.push(FileInfo {
             name: file_name,
             path: rel_path,
@@ -90,6 +78,7 @@ pub fn list_directory(app: tauri::AppHandle, dir_path: String) -> Result<Vec<Fil
                 })
                 .unwrap_or_default(),
             is_dir: metadata.is_dir(),
+            is_referenced: is_ref,
         });
     }
 
@@ -113,6 +102,10 @@ pub fn read_file(app: tauri::AppHandle, file_path: String) -> Result<String, Str
 #[tauri::command]
 pub fn write_file(app: tauri::AppHandle, file_path: String, content: String) -> Result<(), String> {
     ensure_dirs(&app).map_err(|e| e.to_string())?;
+    // Reject writes to referenced files
+    if super::references::load_references(&app)?.contains_key(file_path.trim_start_matches('/')) {
+        return Err("引用文件不可编辑".to_string());
+    }
     let full_path = files_dir(&app).join(file_path.trim_start_matches('/'));
     // Ensure parent directory exists
     if let Some(parent) = full_path.parent() {
@@ -142,11 +135,35 @@ pub fn create_dir(app: tauri::AppHandle, dir_path: String) -> Result<(), String>
 
 #[tauri::command]
 pub fn delete_file(app: tauri::AppHandle, file_path: String) -> Result<(), String> {
-    let full_path = files_dir(&app).join(file_path.trim_start_matches('/'));
+    let clean = file_path.trim_start_matches('/');
+    let full_path = files_dir(&app).join(clean);
+
     if full_path.is_dir() {
+        // Scan and remove child reference entries before deleting directory
+        let mut refs = super::references::load_references(&app)?;
+        let prefix = if clean.is_empty() {
+            String::new()
+        } else {
+            format!("{}/", clean)
+        };
+        let child_keys: Vec<String> = refs
+            .keys()
+            .filter(|k| k.starts_with(&prefix))
+            .cloned()
+            .collect();
+        if !child_keys.is_empty() {
+            for k in &child_keys {
+                refs.remove(k);
+            }
+            super::references::save_references(&app, &refs)?;
+        }
         fs::remove_dir_all(&full_path)
             .map_err(|e| format!("Cannot delete directory '{}': {}", full_path.display(), e))
     } else {
+        // Reject if referenced
+        if super::references::load_references(&app)?.contains_key(clean) {
+            return Err("引用文件不可删除".to_string());
+        }
         fs::remove_file(&full_path)
             .map_err(|e| format!("Cannot delete file '{}': {}", full_path.display(), e))
     }
@@ -154,6 +171,10 @@ pub fn delete_file(app: tauri::AppHandle, file_path: String) -> Result<(), Strin
 
 #[tauri::command]
 pub fn rename_file(app: tauri::AppHandle, old_path: String, new_path: String) -> Result<(), String> {
+    // Reject rename of referenced files
+    if super::references::load_references(&app)?.contains_key(old_path.trim_start_matches('/')) {
+        return Err("引用文件不可重命名".to_string());
+    }
     let old_full = files_dir(&app).join(old_path.trim_start_matches('/'));
     let new_full = files_dir(&app).join(new_path.trim_start_matches('/'));
     if let Some(parent) = new_full.parent() {
@@ -171,5 +192,5 @@ pub fn file_exists(app: tauri::AppHandle, file_path: String) -> Result<bool, Str
 
 #[tauri::command]
 pub fn get_app_dir(app: tauri::AppHandle) -> Result<String, String> {
-    Ok(app_dir(&app).to_string_lossy().to_string())
+    Ok(workspace::files_dir(&app).to_string_lossy().to_string())
 }
