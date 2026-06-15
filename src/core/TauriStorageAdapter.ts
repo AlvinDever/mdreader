@@ -171,8 +171,8 @@ export async function addReferenceCmd(sourcePath: string, targetSubdir: string):
   return invoke<string>('add_reference', { sourcePath, targetSubdir })
 }
 
-export async function convertReferenceCmd(filePath: string): Promise<void> {
-  return invoke<void>('convert_reference', { filePath })
+export async function convertReferenceCmd(filePath: string): Promise<string> {
+  return invoke<string>('convert_reference', { filePath })
 }
 
 export async function deleteReferenceCmd(filePath: string): Promise<void> {

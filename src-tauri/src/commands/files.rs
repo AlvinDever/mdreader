@@ -171,17 +171,25 @@ pub fn delete_file(app: tauri::AppHandle, file_path: String) -> Result<(), Strin
 
 #[tauri::command]
 pub fn rename_file(app: tauri::AppHandle, old_path: String, new_path: String) -> Result<(), String> {
-    // Reject rename of referenced files
-    if super::references::load_references(&app)?.contains_key(old_path.trim_start_matches('/')) {
-        return Err("引用文件不可重命名".to_string());
-    }
-    let old_full = files_dir(&app).join(old_path.trim_start_matches('/'));
-    let new_full = files_dir(&app).join(new_path.trim_start_matches('/'));
+    let old_clean = old_path.trim_start_matches('/');
+    let new_clean = new_path.trim_start_matches('/');
+
+    let old_full = files_dir(&app).join(old_clean);
+    let new_full = files_dir(&app).join(new_clean);
     if let Some(parent) = new_full.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     fs::rename(&old_full, &new_full)
-        .map_err(|e| format!("Cannot rename '{}' to '{}': {}", old_full.display(), new_full.display(), e))
+        .map_err(|e| format!("Cannot rename '{}' to '{}': {}", old_full.display(), new_full.display(), e))?;
+
+    // If the old path was a reference, update the reference map key to the new path
+    let mut refs = super::references::load_references(&app)?;
+    if let Some(info) = refs.remove(old_clean) {
+        refs.insert(new_clean.to_string(), info);
+        super::references::save_references(&app, &refs)?;
+    }
+
+    Ok(())
 }
 
 #[tauri::command]

@@ -14,13 +14,13 @@ const mdreaderTokens = {
     textPrimary: '#1A1A18',
     textSecondary: '#8E8E88',
     textTertiary: '#B0B0AA',
-    accent: '#3B82F6',
-    accentLight: '#DBEAFE',
-    highlight: '#FEF08A',
-    highlightText: '#DC2626',
+    accent: '#EA580C',
+    accentLight: '#FFF7ED',
+    highlight: '#FEF3C7',
+    highlightText: '#D97706',
     danger: '#EF4444',
     success: '#22C55E',
-    toolbarIcon: '#6B6B65',
+    toolbarIcon: '#D97706',
     shadow: 'rgba(0, 0, 0, 0.06)',
     overlay: 'rgba(0, 0, 0, 0.3)',
     tagBg: '#F0F0ED',
@@ -38,11 +38,11 @@ const mdreaderTokens = {
     textPrimary: '#EDEDEA',
     textSecondary: '#9A9A94',
     textTertiary: '#6A6A64',
-    accent: '#60A5FA',
-    accentLight: '#1E3A5F',
-    highlight: '#854D0E',
-    highlightText: '#FCA5A5',
-    toolbarIcon: '#999993',
+    accent: '#FB923C',
+    accentLight: '#431407',
+    highlight: '#78350F',
+    highlightText: '#FBBF24',
+    toolbarIcon: '#FBBF24',
     shadow: 'rgba(0, 0, 0, 0.3)',
     overlay: 'rgba(0, 0, 0, 0.55)',
     tagBg: '#383836',
@@ -76,6 +76,7 @@ const appConfig = createTamagui({
 
 export type AppConfig = typeof appConfig
 declare module '@tamagui/core' {
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
   interface TamaguiCustomConfig extends AppConfig {}
 }
 

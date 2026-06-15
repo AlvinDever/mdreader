@@ -1,21 +1,10 @@
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
+use super::workspace;
 
-fn meta_dir(_app: &tauri::AppHandle) -> PathBuf {
-    let home = dirs_next().unwrap_or_else(|| PathBuf::from("."));
-    home.join(".mdreader").join("meta")
-}
-
-fn dirs_next() -> Option<PathBuf> {
-    #[cfg(target_os = "windows")]
-    {
-        std::env::var("USERPROFILE").ok().map(PathBuf::from)
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        std::env::var("HOME").ok().map(PathBuf::from)
-    }
+fn meta_dir(app: &tauri::AppHandle) -> PathBuf {
+    workspace::meta_dir(app)
 }
 
 fn tags_file(app: &tauri::AppHandle) -> PathBuf {

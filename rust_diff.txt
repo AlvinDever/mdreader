@@ -1,0 +1,142 @@
+diff --git a/src-tauri/src/commands/archive.rs b/src-tauri/src/commands/archive.rs
+index 3dcbc31..77e7281 100644
+--- a/src-tauri/src/commands/archive.rs
++++ b/src-tauri/src/commands/archive.rs
+@@ -2,21 +2,10 @@ use serde::{Deserialize, Serialize};
+ use std::fs;
+ use std::path::PathBuf;
+ use uuid::Uuid;
++use super::workspace;
+ 
+-fn meta_dir(_app: &tauri::AppHandle) -> PathBuf {
+-    let home = dirs_next().unwrap_or_else(|| PathBuf::from("."));
+-    home.join(".mdreader").join("meta")
+-}
+-
+-fn dirs_next() -> Option<PathBuf> {
+-    #[cfg(target_os = "windows")]
+-    {
+-        std::env::var("USERPROFILE").ok().map(PathBuf::from)
+-    }
+-    #[cfg(not(target_os = "windows"))]
+-    {
+-        std::env::var("HOME").ok().map(PathBuf::from)
+-    }
++fn meta_dir(app: &tauri::AppHandle) -> PathBuf {
++    workspace::meta_dir(app)
+ }
+ 
+ fn archives_file(app: &tauri::AppHandle) -> PathBuf {
+diff --git a/src-tauri/src/commands/exports.rs b/src-tauri/src/commands/exports.rs
+index b4e1731..edaaa85 100644
+--- a/src-tauri/src/commands/exports.rs
++++ b/src-tauri/src/commands/exports.rs
+@@ -1,20 +1,10 @@
+ use std::fs;
+ use std::io::Write;
+ use std::path::PathBuf;
+-fn files_dir(_app: &tauri::AppHandle) -> PathBuf {
+-    let home = dirs_next().unwrap_or_else(|| PathBuf::from("."));
+-    home.join(".mdreader").join("files")
+-}
++use super::workspace;
+ 
+-fn dirs_next() -> Option<PathBuf> {
+-    #[cfg(target_os = "windows")]
+-    {
+-        std::env::var("USERPROFILE").ok().map(PathBuf::from)
+-    }
+-    #[cfg(not(target_os = "windows"))]
+-    {
+-        std::env::var("HOME").ok().map(PathBuf::from)
+-    }
++fn files_dir(app: &tauri::AppHandle) -> PathBuf {
++    workspace::files_dir(app)
+ }
+ 
+ #[tauri::command]
+diff --git a/src-tauri/src/commands/imports.rs b/src-tauri/src/commands/imports.rs
+index 76538c2..d934cae 100644
+--- a/src-tauri/src/commands/imports.rs
++++ b/src-tauri/src/commands/imports.rs
+@@ -1,20 +1,10 @@
+ use std::fs;
+ use std::io::Write;
+ use std::path::PathBuf;
+-fn files_dir(_app: &tauri::AppHandle) -> PathBuf {
+-    let home = dirs_next().unwrap_or_else(|| PathBuf::from("."));
+-    home.join(".mdreader").join("files")
+-}
++use super::workspace;
+ 
+-fn dirs_next() -> Option<PathBuf> {
+-    #[cfg(target_os = "windows")]
+-    {
+-        std::env::var("USERPROFILE").ok().map(PathBuf::from)
+-    }
+-    #[cfg(not(target_os = "windows"))]
+-    {
+-        std::env::var("HOME").ok().map(PathBuf::from)
+-    }
++fn files_dir(app: &tauri::AppHandle) -> PathBuf {
++    workspace::files_dir(app)
+ }
+ 
+ fn ensure_dirs(app: &tauri::AppHandle) -> std::io::Result<()> {
+diff --git a/src-tauri/src/commands/search.rs b/src-tauri/src/commands/search.rs
+index b8445fd..a173525 100644
+--- a/src-tauri/src/commands/search.rs
++++ b/src-tauri/src/commands/search.rs
+@@ -1,20 +1,10 @@
+ use serde::{Deserialize, Serialize};
+ use std::fs;
+ use std::path::PathBuf;
+-fn files_dir(_app: &tauri::AppHandle) -> PathBuf {
+-    let home = dirs_next().unwrap_or_else(|| PathBuf::from("."));
+-    home.join(".mdreader").join("files")
+-}
++use super::workspace;
+ 
+-fn dirs_next() -> Option<PathBuf> {
+-    #[cfg(target_os = "windows")]
+-    {
+-        std::env::var("USERPROFILE").ok().map(PathBuf::from)
+-    }
+-    #[cfg(not(target_os = "windows"))]
+-    {
+-        std::env::var("HOME").ok().map(PathBuf::from)
+-    }
++fn files_dir(app: &tauri::AppHandle) -> PathBuf {
++    workspace::files_dir(app)
+ }
+ 
+ #[derive(Debug, Serialize, Deserialize, Clone)]
+diff --git a/src-tauri/src/commands/tags.rs b/src-tauri/src/commands/tags.rs
+index 6320f0e..f91fde3 100644
+--- a/src-tauri/src/commands/tags.rs
++++ b/src-tauri/src/commands/tags.rs
+@@ -1,21 +1,10 @@
+ use std::collections::HashMap;
+ use std::fs;
+ use std::path::PathBuf;
++use super::workspace;
+ 
+-fn meta_dir(_app: &tauri::AppHandle) -> PathBuf {
+-    let home = dirs_next().unwrap_or_else(|| PathBuf::from("."));
+-    home.join(".mdreader").join("meta")
+-}
+-
+-fn dirs_next() -> Option<PathBuf> {
+-    #[cfg(target_os = "windows")]
+-    {
+-        std::env::var("USERPROFILE").ok().map(PathBuf::from)
+-    }
+-    #[cfg(not(target_os = "windows"))]
+-    {
+-        std::env::var("HOME").ok().map(PathBuf::from)
+-    }
++fn meta_dir(app: &tauri::AppHandle) -> PathBuf {
++    workspace::meta_dir(app)
+ }
+ 
+ fn tags_file(app: &tauri::AppHandle) -> PathBuf {

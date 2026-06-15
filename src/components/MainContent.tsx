@@ -4,7 +4,7 @@ import { SearchView } from './SearchView'
 import { ArchiveView } from './ArchiveView'
 import { TagSearchView } from './TagSearchView'
 import { tokens } from '../styles/tokens'
-import { Archive, BookOpen, FilePlus, FolderPlus, Search, Tag } from 'lucide-react'
+import { Archive, FilePlus, FolderPlus, Search, Tag } from 'lucide-react'
 
 export function MainContent() {
   const {

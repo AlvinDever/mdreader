@@ -4,6 +4,8 @@ import config from '../tamagui.config'
 import { useDarkMode } from './hooks/useDarkMode'
 import { AppProvider, useApp } from './context/AppContext'
 import { AppLayout } from './components/AppLayout'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { ContextMenuProvider } from './components/ContextMenu'
 import { Sidebar } from './components/Sidebar'
 import { MainContent } from './components/MainContent'
 import { tokens } from './styles/tokens'
@@ -12,7 +14,9 @@ function AppInner() {
   const { theme, toggle } = useDarkMode()
   const app = useApp()
   const appRef = useRef(app)
-  appRef.current = app
+  useEffect(() => {
+    appRef.current = app
+  })
 
   // Global keyboard shortcuts
   useEffect(() => {
@@ -39,19 +43,23 @@ function AppInner() {
   }, [toggle])
 
   const {
-    showNewFolderDialog, newFolderName, setNewFolderName,
+    showNewFolderDialog, newFolderName, newFolderParentPath, setNewFolderName,
     confirmCreateFolder, cancelCreateFolder,
   } = app
 
   return (
     <TamaguiProvider config={config} defaultTheme={theme}>
-      <AppLayout>
-        <Sidebar
-          isDark={theme === 'dark'}
-          onToggleDarkMode={toggle}
-        />
-        <MainContent />
-      </AppLayout>
+      <ErrorBoundary>
+        <ContextMenuProvider>
+          <AppLayout>
+            <Sidebar
+              isDark={theme === 'dark'}
+              onToggleDarkMode={toggle}
+            />
+            <MainContent />
+          </AppLayout>
+        </ContextMenuProvider>
+      </ErrorBoundary>
 
       {/* New folder dialog */}
       {showNewFolderDialog && (
@@ -64,9 +72,12 @@ function AppInner() {
             boxShadow: '0 16px 40px var(--color-shadow)',
             padding: 24, minWidth: 300, maxWidth: 400,
           }}>
-            <h3 style={{ margin: '0 0 16px', fontSize: tokens.fontSize.lg, fontWeight: 600, color: 'var(--color-textPrimary)', textAlign: 'center' }}>
+            <h3 style={{ margin: '0 0 4px', fontSize: tokens.fontSize.lg, fontWeight: 600, color: 'var(--color-textPrimary)', textAlign: 'center' }}>
               MDReader提示
             </h3>
+            <p style={{ margin: '0 0 16px', fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)', textAlign: 'center' }}>
+              位置：{newFolderParentPath ? newFolderParentPath : '/'}
+            </p>
             <input
               autoFocus
               value={newFolderName}

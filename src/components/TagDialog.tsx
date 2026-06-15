@@ -82,7 +82,7 @@ export function TagDialog({ onClose }: { onClose: () => void }) {
                   <span onClick={() => setTagToDelete(i)} style={{
                     width: 14, height: 14, display: 'flex', alignItems: 'center', justifyContent: 'center',
                     borderRadius: tokens.radius.full, cursor: 'pointer', opacity: 0.6,
-                  }}>×</span>
+                  }}><X size={12} strokeWidth={2} /></span>
                 </span>
               ))}
             </div>

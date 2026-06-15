@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { deleteSearchArchiveCmd } from '../core'
 import { tokens } from '../styles/tokens'
-import { Search, Trash2, ChevronRight } from 'lucide-react'
+import { Search, Trash2, ChevronRight, Calendar } from 'lucide-react'
 
 interface ArchiveMenuState {
   x: number
@@ -71,7 +71,7 @@ export function ArchiveView() {
                   {a.keywords}
                 </div>
                 <div style={{ fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)', marginTop: 1 }}>
-                  📅 {new Date(a.timestamp).toLocaleString('zh-CN')} · 匹配 {a.count} 个文件
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Calendar size={12} strokeWidth={2} /> {new Date(a.timestamp).toLocaleString('zh-CN')}</span> · 匹配 {a.count} 个文件
                 </div>
               </div>
               <ChevronRight size={16} strokeWidth={2} style={{ color: 'var(--color-textTertiary)', flexShrink: 0 }} />

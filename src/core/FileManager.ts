@@ -83,23 +83,39 @@ export class FileManager {
 
 /**
  * Merge reference check results into the tree node structure.
- * Pure function — no side effects.
+ * Pure function — returns a new tree array so React detects the change.
  */
 export function mergeReferenceStatus(
   tree: TreeNode[],
   checks: ReferenceCheckResult[]
 ): TreeNode[] {
   const map = new Map(checks.map(c => [c.path, c]))
-  function walk(nodes: TreeNode[]) {
-    for (const n of nodes) {
+
+  function walk(nodes: TreeNode[]): TreeNode[] {
+    let changed = false
+    const result = nodes.map(n => {
+      let updated = n
       if (n.is_referenced) {
         const status = map.get(n.path)
-        n.is_referenced_updated = status?.is_updated ?? false
-        n.is_referenced_missing = status?.is_missing ?? false
+        const isUpdated = status?.is_updated ?? false
+        const isMissing = status?.is_missing ?? false
+        if (n.is_referenced_updated !== isUpdated || n.is_referenced_missing !== isMissing) {
+          updated = { ...n, is_referenced_updated: isUpdated, is_referenced_missing: isMissing }
+          changed = true
+        }
       }
-      if (n.children && n.children.length > 0) walk(n.children)
-    }
+      if (n.children && n.children.length > 0) {
+        const newChildren = walk(n.children)
+        if (newChildren !== n.children) {
+          updated = updated === n ? { ...n } : updated
+          updated.children = newChildren
+          changed = true
+        }
+      }
+      return updated
+    })
+    return changed ? result : nodes
   }
-  walk(tree)
-  return tree
+
+  return walk(tree)
 }
