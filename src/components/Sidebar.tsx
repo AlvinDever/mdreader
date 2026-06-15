@@ -2,8 +2,9 @@ import { useState, useRef, useEffect } from 'react'
 import { useApp } from '../context/AppContext'
 import { importExport } from '../core'
 import { FileTree } from './FileTree'
+import { useContextMenu } from './ContextMenu'
 import { tokens } from '../styles/tokens'
-import { Sun, Moon, Tag, Archive, Search, FilePlus, FolderPlus, Download, Link, FileOutput, Hash, Pencil, X } from 'lucide-react'
+import { Sun, Moon, Tag, Archive, Search, FilePlus, FolderPlus, Download, Link, FileOutput, Hash, Pencil, Trash2, X } from 'lucide-react'
 
 // ---- Styles ----
 
@@ -63,6 +64,7 @@ export function Sidebar({ isDark, onToggleDarkMode }: SidebarProps) {
   const [editingWs, setEditingWs] = useState<string | null>(null)
   const [wsEditName, setWsEditName] = useState('')
   const [confirmDeleteWs, setConfirmDeleteWs] = useState<string | null>(null)
+  const { show: showContextMenu } = useContextMenu()
   const wsListRef = useRef<HTMLDivElement>(null)
 
   // 拖拽调整工作区顺序（原生事件）
@@ -199,17 +201,17 @@ export function Sidebar({ isDark, onToggleDarkMode }: SidebarProps) {
 
         {/* Action bar */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 2, padding: '8px 16px' }}>
-          <button style={toolbarBtnStyle} onClick={createNewFile} title="新建文件">
+          <button style={toolbarBtnStyle} onClick={() => createNewFile()} title="新建文件">
             <FilePlus size={18} strokeWidth={2} />
           </button>
-          <button style={toolbarBtnStyle} onClick={createNewFolder} title="新建文件夹">
+          <button style={toolbarBtnStyle} onClick={() => createNewFolder()} title="新建文件夹">
             <FolderPlus size={18} strokeWidth={2} />
-          </button>
-          <button style={toolbarBtnStyle} onClick={importFile} title="导入文件">
-            <Download size={18} strokeWidth={2} />
           </button>
           <button style={toolbarBtnStyle} onClick={addReference} title="添加引用文件">
             <Link size={18} strokeWidth={2} />
+          </button>
+          <button style={toolbarBtnStyle} onClick={importFile} title="导入文件">
+            <Download size={18} strokeWidth={2} />
           </button>
           <button style={toolbarBtnStyle} onClick={handleExportZip} title="导出 ZIP">
             <FileOutput size={18} strokeWidth={2} />
@@ -308,6 +310,23 @@ export function Sidebar({ isDark, onToggleDarkMode }: SidebarProps) {
                     transition: 'background 150ms ease',
                   }}
                   onClick={() => { if (!isActive) switchWorkspace(ws.name) }}
+                  onContextMenu={e => {
+                    if (ws.name === 'Default') return
+                    e.preventDefault()
+                    showContextMenu([
+                      {
+                        label: '重命名',
+                        icon: <Pencil size={14} strokeWidth={2} />,
+                        action: () => { setEditingWs(ws.name); setWsEditName(ws.name) },
+                      },
+                      {
+                        label: '删除',
+                        icon: <Trash2 size={14} strokeWidth={2} />,
+                        danger: true,
+                        action: () => setConfirmDeleteWs(ws.name),
+                      },
+                    ], e.clientX, e.clientY)
+                  }}
                   onMouseEnter={e => { if (!isActive) (e.currentTarget as HTMLElement).style.background = 'var(--color-sidebarHover)' }}
                   onMouseLeave={e => { if (!isActive) (e.currentTarget as HTMLElement).style.background = 'none' }}
                 >
