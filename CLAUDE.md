@@ -16,6 +16,13 @@ npm run tauri     # Tauri CLI (e.g., npm run tauri dev, npm run tauri build)
 
 There are no test scripts or test files in the project.
 
+## Git 自动提交规则
+
+- 任务完成后，提醒用户是否进行代码提交，如果进行，则执行：`git add -A && git commit -m "类型(范围): 简洁描述"`
+- 提交类型使用：feat / fix / docs / style / refactor / chore
+- 描述内容：说明“做了什么”，不超过 50 字
+- 示例：`feat(登录): 添加验证码功能`
+
 ## Architecture
 
 MDReader is a **local-first Markdown file manager** — a knowledge base that stores `.md` files on disk. It is a **Tauri v2 desktop app**: Rust backend (`src-tauri/`) + React 19 TypeScript frontend (`src/`).

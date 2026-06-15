@@ -17,7 +17,7 @@ use commands::{
     },
     references::{
         add_reference, check_references, convert_reference, delete_reference, get_reference_info,
-        ReferenceCache,
+        mark_reference_synced,
     },
 };
 use std::sync::Mutex;
@@ -29,7 +29,6 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
         .manage(ActiveWorkspace(Mutex::new(None)))
-        .manage(ReferenceCache::new())
         .setup(|app| {
             if cfg!(debug_assertions) {
                 app.handle().plugin(
@@ -83,6 +82,7 @@ pub fn run() {
             delete_reference,
             check_references,
             get_reference_info,
+            mark_reference_synced,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

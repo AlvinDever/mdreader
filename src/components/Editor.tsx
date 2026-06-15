@@ -208,6 +208,177 @@ export function Editor() {
       <style>{`
         .bytemd { height: calc(100vh - 100px); border: none; }
         .bytemd-preview .markdown-body { line-height: 1.8; }
+
+        /* ── Dark mode: ByteMD editor ── */
+        [data-theme="dark"] .bytemd {
+          color: var(--color-textPrimary);
+          background-color: var(--color-contentBg);
+          border-color: var(--color-border);
+        }
+        [data-theme="dark"] .bytemd-toolbar {
+          background-color: var(--color-contentSurface);
+          border-bottom-color: var(--color-border);
+        }
+        [data-theme="dark"] .bytemd-toolbar-icon:hover {
+          background-color: var(--color-sidebarHover);
+        }
+        [data-theme="dark"] .bytemd-toolbar-tab-active,
+        [data-theme="dark"] .bytemd-toolbar-icon-active {
+          color: var(--color-accent);
+        }
+        [data-theme="dark"] .bytemd-dropdown {
+          background-color: var(--color-contentBg);
+          border-color: var(--color-border);
+        }
+        [data-theme="dark"] .bytemd-dropdown-item:hover {
+          background-color: var(--color-sidebarHover);
+        }
+        [data-theme="dark"] .bytemd-dropdown-title {
+          color: var(--color-textSecondary);
+          border-bottom-color: var(--color-border);
+        }
+        [data-theme="dark"] .bytemd-status {
+          border-top-color: var(--color-border);
+          color: var(--color-textTertiary);
+        }
+        [data-theme="dark"] .bytemd-split .bytemd-preview {
+          border-left-color: var(--color-border);
+        }
+        [data-theme="dark"] .bytemd-sidebar {
+          border-left-color: var(--color-border);
+          color: var(--color-textPrimary);
+          background-color: var(--color-contentBg);
+        }
+        [data-theme="dark"] .bytemd-help ul {
+          color: var(--color-textTertiary);
+        }
+        [data-theme="dark"] .bytemd-toc-active {
+          color: var(--color-accent);
+          background-color: var(--color-sidebarHover);
+        }
+
+        /* ── Dark mode: CodeMirror editor ── */
+        [data-theme="dark"] .bytemd .CodeMirror {
+          color: var(--color-textPrimary);
+          background-color: var(--color-contentBg);
+        }
+        [data-theme="dark"] .bytemd .CodeMirror-gutters {
+          color: var(--color-textTertiary);
+          background-color: var(--color-contentSurface);
+          border-right-color: var(--color-border);
+        }
+        [data-theme="dark"] .bytemd .CodeMirror-cursor {
+          border-left-color: var(--color-textPrimary);
+        }
+        [data-theme="dark"] .bytemd .CodeMirror-selected {
+          background: var(--color-sidebarActive);
+        }
+        [data-theme="dark"] .bytemd .CodeMirror-focused .CodeMirror-selected {
+          background: var(--color-sidebarHover);
+        }
+        [data-theme="dark"] .bytemd .CodeMirror-line::selection,
+        [data-theme="dark"] .bytemd .CodeMirror-line > span::selection,
+        [data-theme="dark"] .bytemd .CodeMirror-line > span > span::selection {
+          background: var(--color-sidebarActive);
+        }
+        [data-theme="dark"] .bytemd-editor .CodeMirror pre.CodeMirror-placeholder {
+          color: var(--color-textTertiary);
+        }
+        [data-theme="dark"] .bytemd .CodeMirror-activeline-background {
+          background: var(--color-sidebarHover);
+        }
+        [data-theme="dark"] .bytemd .CodeMirror-guttermarker {
+          color: var(--color-textPrimary);
+        }
+        [data-theme="dark"] .bytemd .CodeMirror-guttermarker-subtle {
+          color: var(--color-textTertiary);
+        }
+
+        /* ── Dark mode: CodeMirror syntax highlighting ── */
+        [data-theme="dark"] .cm-s-default .cm-header { color: var(--color-accent); }
+        [data-theme="dark"] .cm-s-default .cm-quote { color: var(--color-success); }
+        [data-theme="dark"] .cm-s-default .cm-keyword { color: #C792EA; }
+        [data-theme="dark"] .cm-s-default .cm-atom { color: #F78C6C; }
+        [data-theme="dark"] .cm-s-default .cm-number { color: #F78C6C; }
+        [data-theme="dark"] .cm-s-default .cm-def { color: #82AAFF; }
+        [data-theme="dark"] .cm-s-default .cm-variable { color: var(--color-textPrimary); }
+        [data-theme="dark"] .cm-s-default .cm-variable-2 { color: #82AAFF; }
+        [data-theme="dark"] .cm-s-default .cm-variable-3,
+        [data-theme="dark"] .cm-s-default .cm-type { color: #C3E88D; }
+        [data-theme="dark"] .cm-s-default .cm-comment { color: #676E95; }
+        [data-theme="dark"] .cm-s-default .cm-string { color: #C3E88D; }
+        [data-theme="dark"] .cm-s-default .cm-string-2 { color: #F78C6C; }
+        [data-theme="dark"] .cm-s-default .cm-meta,
+        [data-theme="dark"] .cm-s-default .cm-qualifier { color: var(--color-textTertiary); }
+        [data-theme="dark"] .cm-s-default .cm-builtin { color: #C792EA; }
+        [data-theme="dark"] .cm-s-default .cm-bracket { color: #89DDFF; }
+        [data-theme="dark"] .cm-s-default .cm-tag { color: #F07178; }
+        [data-theme="dark"] .cm-s-default .cm-attribute { color: #FFCB6B; }
+        [data-theme="dark"] .cm-s-default .cm-hr { color: var(--color-textTertiary); }
+        [data-theme="dark"] .cm-s-default .cm-link { color: var(--color-accent); }
+        [data-theme="dark"] .cm-s-default .cm-error,
+        [data-theme="dark"] .cm-invalidchar { color: var(--color-danger); }
+        [data-theme="dark"] div.CodeMirror span.CodeMirror-matchingbracket { color: var(--color-success); }
+        [data-theme="dark"] div.CodeMirror span.CodeMirror-nonmatchingbracket { color: var(--color-danger); }
+        [data-theme="dark"] .CodeMirror-matchingtag { background: rgba(251, 146, 60, 0.2); }
+
+        /* ── Dark mode: Markdown preview (github-markdown-css overrides) ── */
+        [data-theme="dark"] .markdown-body {
+          color: var(--color-textPrimary);
+          background-color: var(--color-contentBg);
+        }
+        [data-theme="dark"] .markdown-body h1,
+        [data-theme="dark"] .markdown-body h2,
+        [data-theme="dark"] .markdown-body h3,
+        [data-theme="dark"] .markdown-body h4,
+        [data-theme="dark"] .markdown-body h5,
+        [data-theme="dark"] .markdown-body h6 {
+          color: var(--color-textPrimary);
+          border-bottom-color: var(--color-border);
+        }
+        [data-theme="dark"] .markdown-body blockquote {
+          color: var(--color-textSecondary);
+          border-left-color: var(--color-accent);
+        }
+        [data-theme="dark"] .markdown-body code {
+          color: var(--color-textPrimary);
+          background-color: var(--color-contentSurface);
+        }
+        [data-theme="dark"] .markdown-body pre {
+          background-color: var(--color-contentSurface);
+          border-color: var(--color-border);
+        }
+        [data-theme="dark"] .markdown-body pre code {
+          color: var(--color-textPrimary);
+          background-color: transparent;
+        }
+        [data-theme="dark"] .markdown-body table th,
+        [data-theme="dark"] .markdown-body table td {
+          border-color: var(--color-border);
+        }
+        [data-theme="dark"] .markdown-body table tr {
+          background-color: var(--color-contentBg);
+          border-top-color: var(--color-border);
+        }
+        [data-theme="dark"] .markdown-body table tr:nth-child(2n) {
+          background-color: var(--color-contentSurface);
+        }
+        [data-theme="dark"] .markdown-body table th {
+          background-color: var(--color-contentSurface);
+        }
+        [data-theme="dark"] .markdown-body hr {
+          background-color: var(--color-border);
+        }
+        [data-theme="dark"] .markdown-body a {
+          color: var(--color-accent);
+        }
+        [data-theme="dark"] .markdown-body img {
+          background-color: var(--color-contentBg);
+        }
+        [data-theme="dark"] .markdown-body .highlight pre,
+        [data-theme="dark"] .markdown-body pre {
+          background-color: var(--color-contentSurface);
+        }
       `}</style>
 
       {/* ByteMD 编辑器 — 始终使用分屏模式，内置 tab/预览切换 */}

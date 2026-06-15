@@ -187,6 +187,11 @@ export async function getReferenceInfoCmd(filePath: string): Promise<import('./m
   return invoke<import('./models').ReferenceInfo | null>('get_reference_info', { filePath })
 }
 
+/** Refresh stored source_modified_at to current mtime — clears the red dot. */
+export async function markReferenceSyncedCmd(filePath: string): Promise<void> {
+  return invoke<void>('mark_reference_synced', { filePath })
+}
+
 // ---- IStorageAdapter Implementation ----
 
 export const TauriStorageAdapter: IStorageAdapter = {

@@ -2,9 +2,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
-use std::sync::{mpsc, Mutex};
-use std::time::{Duration, Instant, SystemTime};
-use tauri::Manager;
+use std::sync::mpsc;
+use std::time::{Duration, SystemTime};
 use super::workspace;
 
 // ---- Types ----
@@ -24,79 +23,28 @@ pub struct ReferenceCheckResult {
     pub is_missing: bool,
 }
 
-// ---- Reference cache (avoids reloading references.json per-directory) ----
-
-pub struct ReferenceCache {
-    data: Mutex<Option<(Instant, PathBuf, ReferenceMap)>>,
-}
-
-impl ReferenceCache {
-    pub fn new() -> Self {
-        Self { data: Mutex::new(None) }
-    }
-
-
-    const TTL: Duration = Duration::from_secs(2);
-
-    fn get(&self, key: &PathBuf) -> Option<ReferenceMap> {
-        if let Some((ts, cached_key, map)) = self.data.lock().unwrap().as_ref() {
-            if cached_key == key && ts.elapsed() < Self::TTL {
-                return Some(map.clone());
-            }
-        }
-        None
-    }
-
-    fn set(&self, key: PathBuf, map: ReferenceMap) {
-        *self.data.lock().unwrap() = Some((Instant::now(), key, map));
-    }
-
-    fn invalidate(&self) {
-        *self.data.lock().unwrap() = None;
-    }
-}
-
 // ---- Path helpers ----
 
 fn refs_file(app: &tauri::AppHandle) -> PathBuf {
     workspace::meta_dir(app).join("references.json")
 }
 
+/// Load references from disk — always reads the file directly, no caching.
 pub fn load_references(app: &tauri::AppHandle) -> Result<ReferenceMap, String> {
     let path = refs_file(app);
-
-    // Check cache first (short-lived, avoids per-directory I/O in buildFileTree)
-    if let Some(cache) = app.try_state::<ReferenceCache>() {
-        if let Some(cached) = cache.get(&path) {
-            return Ok(cached);
-        }
-    }
-
     if !path.exists() {
-        let map = HashMap::new();
-        if let Some(cache) = app.try_state::<ReferenceCache>() {
-            cache.set(path.clone(), map.clone());
-        }
-        return Ok(map);
+        return Ok(HashMap::new());
     }
     let content = fs::read_to_string(&path).map_err(|e| e.to_string())?;
-    let map: ReferenceMap = serde_json::from_str(&content).map_err(|e| e.to_string())?;
-    if let Some(cache) = app.try_state::<ReferenceCache>() {
-        cache.set(path, map.clone());
-    }
-    Ok(map)
+    serde_json::from_str(&content).map_err(|e| e.to_string())
 }
 
+/// Save references to disk.
 pub fn save_references(app: &tauri::AppHandle, map: &ReferenceMap) -> Result<(), String> {
     let meta = workspace::meta_dir(app);
     fs::create_dir_all(&meta).map_err(|e| e.to_string())?;
     let content = serde_json::to_string_pretty(map).map_err(|e| e.to_string())?;
-    fs::write(refs_file(app), content).map_err(|e| e.to_string())?;
-    // Invalidate cache after write
-    if let Some(cache) = app.try_state::<ReferenceCache>() {
-        cache.invalidate();
-    }
-    Ok(())
+    fs::write(refs_file(app), content).map_err(|e| e.to_string())
 }
 
 // ---- Commands ----
@@ -123,23 +71,24 @@ pub fn add_reference(
         .to_string_lossy()
         .to_string();
 
-    let target_dir = if target_subdir.is_empty() {
-        workspace::files_dir(&app)
+    let base_path = if target_subdir.is_empty() {
+        String::new()
     } else {
-        workspace::files_dir(&app).join(target_subdir.trim_start_matches('/'))
+        let clean = target_subdir.trim_start_matches('/').trim_start_matches('\\');
+        format!("{}/", clean)
     };
-    fs::create_dir_all(&target_dir).map_err(|e| e.to_string())?;
 
-    // Handle filename conflicts: use original name, add YYYYMMDDHHmmss suffix if conflict
-    let target = if target_dir.join(&file_name).exists() {
+    // Determine app_path: base + filename, handle name conflicts within reference map
+    let refs = load_references(&app)?;
+    let app_path = if refs.contains_key(&format!("{}{}", base_path, file_name)) {
         let stem = source.file_stem().unwrap_or_default().to_string_lossy();
         let ts = chrono::Utc::now().format("%Y%m%d%H%M%S");
-        target_dir.join(format!("{}_{}.md", stem, ts))
+        format!("{}{}_{}.md", base_path, stem, ts)
     } else {
-        target_dir.join(&file_name)
+        format!("{}{}", base_path, file_name)
     };
 
-    // Record source mtime before copy
+    // Record source mtime
     let mtime = source
         .metadata()
         .ok()
@@ -155,56 +104,65 @@ pub fn add_reference(
         })
         .unwrap_or_default();
 
-    // Copy to workspace
-    fs::copy(&source, &target)
-        .map_err(|e| format!("复制文件失败: {}", e))?;
-
-    let rel_path = target
-        .strip_prefix(workspace::files_dir(&app))
-        .unwrap_or(&target)
-        .to_string_lossy()
-        .to_string()
-        .replace('\\', "/");
-
-    // Record tracking entry
+    // Record reference entry only (no file copy)
     let mut refs = load_references(&app)?;
     refs.insert(
-        rel_path.clone(),
+        app_path.clone(),
         ReferenceInfo {
-            source_path: source_path,
+            source_path,
             source_modified_at: mtime,
         },
     );
     save_references(&app, &refs)?;
 
-    Ok(rel_path)
+    Ok(app_path)
 }
 
 #[tauri::command]
 pub fn convert_reference(app: tauri::AppHandle, file_path: String) -> Result<String, String> {
     let mut refs = load_references(&app)?;
-    if !refs.contains_key(&file_path) {
-        return Err("该文件不是引用文件".to_string());
-    }
-    refs.remove(&file_path);
+    let info = refs
+        .remove(&file_path)
+        .ok_or("该文件不是引用文件".to_string())?;
     save_references(&app, &refs)?;
 
-    // Rename file with MMDDHHmmss timestamp suffix
-    let full = workspace::files_dir(&app).join(&file_path);
-    let stem = full.file_stem().unwrap_or_default().to_string_lossy();
-    let ext = full.extension().unwrap_or_default().to_string_lossy();
-    let ts = chrono::Utc::now().format("%m%d%H%M%S");
-    let new_name = if ext.is_empty() {
-        format!("{}_{}.md", stem, ts)
-    } else {
-        format!("{}_{}.{}", stem, ts, ext)
-    };
-    let new_full = full.parent().unwrap_or(&full).join(&new_name);
-    fs::rename(&full, &new_full).map_err(|e| format!("重命名失败: {}", e))?;
+    // Copy source content to workspace (the only place we still do fs::copy)
+    let source = PathBuf::from(&info.source_path);
+    if !source.exists() {
+        return Err("源文件不存在，无法转为本地文件".to_string());
+    }
 
-    let new_rel = new_full
-        .strip_prefix(workspace::files_dir(&app))
-        .unwrap_or(&new_full)
+    let workspace_dir = workspace::files_dir(&app);
+    fs::create_dir_all(&workspace_dir).map_err(|e| format!("创建工作区目录失败: {}", e))?;
+
+    let target_dir = if let Some(last_slash) = file_path.rfind('/') {
+        let dir = &file_path[..last_slash];
+        workspace_dir.join(dir)
+    } else {
+        workspace_dir.clone()
+    };
+    fs::create_dir_all(&target_dir).map_err(|e| format!("创建目标目录失败: {}", e))?;
+
+    // Handle conflicts: add timestamp suffix if file already exists on disk
+    let target = target_dir.join(
+        PathBuf::from(&file_path)
+            .file_name()
+            .unwrap_or_default(),
+    );
+    let final_target = if target.exists() {
+        let stem = target.file_stem().unwrap_or_default().to_string_lossy();
+        let ts = chrono::Utc::now().format("%m%d%H%M%S");
+        target_dir.join(format!("{}_{}.md", stem, ts))
+    } else {
+        target
+    };
+
+    fs::copy(&source, &final_target)
+        .map_err(|e| format!("复制文件失败: {}", e))?;
+
+    let new_rel = final_target
+        .strip_prefix(&workspace_dir)
+        .unwrap_or(&final_target)
         .to_string_lossy()
         .to_string()
         .replace('\\', "/");
@@ -218,11 +176,7 @@ pub fn delete_reference(app: tauri::AppHandle, file_path: String) -> Result<(), 
     if !refs.contains_key(&file_path) {
         return Err("该文件不是引用文件".to_string());
     }
-    // Delete workspace copy
-    let full = workspace::files_dir(&app).join(&file_path);
-    if full.exists() {
-        fs::remove_file(&full).map_err(|e| e.to_string())?;
-    }
+    // No physical file to delete — just remove the reference entry
     refs.remove(&file_path);
     save_references(&app, &refs)
 }
@@ -303,4 +257,47 @@ pub fn get_reference_info(
 ) -> Result<Option<ReferenceInfo>, String> {
     let refs = load_references(&app)?;
     Ok(refs.get(&file_path).cloned())
+}
+
+/// Mark a referenced file as synced — refresh stored `source_modified_at` to current source mtime.
+/// Called after opening a referenced file so the red dot disappears on next tree refresh.
+#[tauri::command]
+pub fn mark_reference_synced(
+    app: tauri::AppHandle,
+    file_path: String,
+) -> Result<(), String> {
+    let mut refs = load_references(&app)?;
+    let info = match refs.get(&file_path) {
+        Some(i) => i.clone(),
+        None => return Ok(()), // Not a referenced file, nothing to do
+    };
+
+    let source = PathBuf::from(&info.source_path);
+    if !source.exists() {
+        return Ok(()); // Source missing, can't sync
+    }
+
+    let current_mtime = source
+        .metadata()
+        .ok()
+        .and_then(|m| m.modified().ok())
+        .map(|t| {
+            let secs = t
+                .duration_since(SystemTime::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs();
+            chrono::DateTime::from_timestamp(secs as i64, 0)
+                .unwrap_or_default()
+                .to_rfc3339()
+        })
+        .unwrap_or_default();
+
+    refs.insert(
+        file_path,
+        ReferenceInfo {
+            source_path: info.source_path,
+            source_modified_at: current_mtime,
+        },
+    );
+    save_references(&app, &refs)
 }

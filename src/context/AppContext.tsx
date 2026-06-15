@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useCallback, useEffect, use
 import type { ViewMode, TreeNode, SearchResultItem, SearchArchive, TagIndex, WorkspaceInfo } from '../core/models'
 import type { ReferenceInfo } from '../core/models'
 import { FileManager, searchEngine, tagManager, importExport, workspaceManager } from '../core'
-import { addReferenceCmd, convertReferenceCmd, deleteReferenceCmd, checkReferencesCmd, getReferenceInfoCmd } from '../core'
+import { addReferenceCmd, convertReferenceCmd, deleteReferenceCmd, checkReferencesCmd, getReferenceInfoCmd, markReferenceSyncedCmd } from '../core'
 import { listSearchArchivesCmd } from '../core'
 import { mergeReferenceStatus } from '../core/FileManager'
 
@@ -335,6 +335,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       // Check reference updates for the tree
       if (refInfo) {
+        // Refresh stored mtime so the red dot disappears
+        await markReferenceSyncedCmd(path)
         const checks = await checkReferencesCmd()
         setFileTree(prev => mergeReferenceStatus(prev, checks))
         const openedCheck = checks.find(c => c.path === path)

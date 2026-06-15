@@ -3,7 +3,7 @@ import type { TreeNode } from '../core/models'
 import { useApp } from '../context/AppContext'
 import { useContextMenu } from './ContextMenu'
 import { tokens } from '../styles/tokens'
-import { ChevronRight as ChevronRightIcon, Folder, File, Link as LinkIcon, TriangleAlert, FolderOpen, Trash2, Pencil, FilePlus, FolderPlus } from 'lucide-react'
+import { ChevronRight as ChevronRightIcon, Folder, File, Link as LinkIcon, TriangleAlert, FolderOpen, Trash2, Pencil } from 'lucide-react'
 
 // ---- Styles ----
 

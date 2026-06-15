@@ -24,6 +24,8 @@ export function MainContent() {
       <div style={{
         height: tokens.toolbarHeight, display: 'flex', alignItems: 'center', gap: 12,
         padding: '0 20px', borderBottom: '1px solid var(--color-border)',
+        background: 'var(--color-contentSurface)',
+        transition: 'background 250ms ease, border-color 250ms ease',
       }}>
         {/* Back button for sub-views */}
         {viewMode !== 'editor' && (

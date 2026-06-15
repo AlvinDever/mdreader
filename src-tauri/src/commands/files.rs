@@ -82,6 +82,52 @@ pub fn list_directory(app: tauri::AppHandle, dir_path: String) -> Result<Vec<Fil
         });
     }
 
+    // Inject virtual entries from reference map (references with no physical file)
+    let known_paths: std::collections::HashSet<String> = entries.iter().map(|e| e.path.clone()).collect();
+    let dir_prefix = if dir_path.is_empty() {
+        String::new()
+    } else {
+        format!("{}/", dir_path)
+    };
+    for (app_path, ref_info) in &ref_map {
+        // Only inject references whose app_path is directly in this directory
+        if !app_path.starts_with(&dir_prefix) {
+            continue;
+        }
+        let relative = app_path.strip_prefix(&dir_prefix).unwrap_or(app_path);
+        if relative.contains('/') {
+            continue; // deeper in subdirectory, not direct child
+        }
+        if known_paths.contains(app_path.as_str()) {
+            continue; // already has a physical file
+        }
+        // Fetch metadata from source to populate size and mtime
+        let (size, modified_at) = match std::fs::metadata(&ref_info.source_path) {
+            Ok(meta) => (
+                meta.len(),
+                meta.modified()
+                    .ok()
+                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map(|d| {
+                        let secs = d.as_secs();
+                        chrono::DateTime::from_timestamp(secs as i64, 0)
+                            .unwrap_or_default()
+                            .to_rfc3339()
+                    })
+                    .unwrap_or_default(),
+            ),
+            Err(_) => (0u64, String::new()),
+        };
+        entries.push(FileInfo {
+            name: relative.to_string(),
+            path: app_path.clone(),
+            size,
+            modified_at,
+            is_dir: false,
+            is_referenced: true,
+        });
+    }
+
     // Sort: directories first, then files; alphabetical within each group
     entries.sort_by(|a, b| {
         b.is_dir
@@ -94,7 +140,15 @@ pub fn list_directory(app: tauri::AppHandle, dir_path: String) -> Result<Vec<Fil
 
 #[tauri::command]
 pub fn read_file(app: tauri::AppHandle, file_path: String) -> Result<String, String> {
-    let full_path = files_dir(&app).join(file_path.trim_start_matches('/'));
+    let clean = file_path.trim_start_matches('/');
+    // Check reference map first — read from source path directly
+    if let Ok(refs) = super::references::load_references(&app) {
+        if let Some(info) = refs.get(clean) {
+            return fs::read_to_string(&info.source_path)
+                .map_err(|e| format!("Cannot read source '{}': {}", info.source_path, e));
+        }
+    }
+    let full_path = files_dir(&app).join(clean);
     fs::read_to_string(&full_path)
         .map_err(|e| format!("Cannot read '{}': {}", full_path.display(), e))
 }
@@ -194,8 +248,18 @@ pub fn rename_file(app: tauri::AppHandle, old_path: String, new_path: String) ->
 
 #[tauri::command]
 pub fn file_exists(app: tauri::AppHandle, file_path: String) -> Result<bool, String> {
-    let full_path = files_dir(&app).join(file_path.trim_start_matches('/'));
-    Ok(full_path.exists())
+    let clean = file_path.trim_start_matches('/');
+    let full_path = files_dir(&app).join(clean);
+    if full_path.exists() {
+        return Ok(true);
+    }
+    // Check reference map — source file may exist even if workspace copy doesn't
+    if let Ok(refs) = super::references::load_references(&app) {
+        if let Some(info) = refs.get(clean) {
+            return Ok(PathBuf::from(&info.source_path).exists());
+        }
+    }
+    Ok(false)
 }
 
 #[tauri::command]

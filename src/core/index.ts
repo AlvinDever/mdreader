@@ -38,6 +38,7 @@ export {
   deleteReferenceCmd,
   checkReferencesCmd,
   getReferenceInfoCmd,
+  markReferenceSyncedCmd,
 } from './TauriStorageAdapter'
 
 // Business Managers
