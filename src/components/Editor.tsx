@@ -2,6 +2,7 @@ import { useRef, useCallback, useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { TagDialog } from './TagDialog'
 import { tokens } from '../styles/tokens'
+import { useI18n } from '../i18n/useI18n'
 import { Editor as ByteMDEditor } from '@bytemd/react'
 import gfm from '@bytemd/plugin-gfm'
 import highlight from '@bytemd/plugin-highlight'
@@ -26,6 +27,7 @@ export function Editor() {
     convertToLocal,                // NEW
     deleteReference,               // NEW
   } = useApp()
+  const { t } = useI18n()
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const committingRef = useRef(false)
@@ -103,28 +105,28 @@ export function Editor() {
               background: currentFileReferenceMissing ? 'rgba(239,68,68,0.12)' : 'rgba(59,130,246,0.12)',
               color: currentFileReferenceMissing ? '#EF4444' : '#3B82F6',
             }}>
-              {currentFileReferenceMissing ? <><TriangleAlert size={12} strokeWidth={2} />{' 源不存在'}</> : <><Link size={12} strokeWidth={2} />{' 引用 · 只读'}</>}
+              {currentFileReferenceMissing ? <><TriangleAlert size={12} strokeWidth={2} />{' '}{t.editor.sourceMissing}</> : <><Link size={12} strokeWidth={2} />{' '}{t.editor.referenceReadOnly}</>}
             </span>
             <span style={{ fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              源: {currentFileReference?.source_path}
+              {t.editor.sourcePath}: {currentFileReference?.source_path}
             </span>
           </div>
 
           {/* 引用文件 — 操作行: 按钮 */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0, padding: '8px 20px', borderBottom: '1px solid var(--color-border)' }}>
-            <span style={{ fontSize: tokens.fontSize.xs, color: 'var(--color-textSecondary)', display: 'flex', alignItems: 'center', gap: 4 }}><Eye size={12} strokeWidth={2} /> 只读</span>
+            <span style={{ fontSize: tokens.fontSize.xs, color: 'var(--color-textSecondary)', display: 'flex', alignItems: 'center', gap: 4 }}><Eye size={12} strokeWidth={2} /> {t.editor.readOnly}</span>
             <span style={{ flex: 1 }} />
             <button onClick={async () => { await convertToLocal(currentFilePath!); }} style={{
               ...btnBase, background: 'var(--color-accent)', color: '#FFF',
-            }}>转为本地文件</button>
+            }}>{t.editor.convertToLocal}</button>
             {currentFileReferenceMissing ? (
               <button onClick={async () => { await deleteReference(currentFilePath!); }} style={{
                 ...btnBase, background: 'transparent', color: '#EF4444', border: '1px solid #EF4444',
-              }}>删除引用</button>
+              }}>{t.editor.deleteReference}</button>
             ) : (
               <button disabled style={{
                 ...btnBase, background: '#E8E8E0', color: '#CCC', cursor: 'not-allowed',
-              }}>删除</button>
+              }}>{t.common.delete}</button>
             )}
           </div>
         </>
@@ -133,7 +135,7 @@ export function Editor() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0, padding: '8px 20px', borderBottom: '1px solid var(--color-border)' }}>
           {/* 保存状态 */}
           <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <span style={{ fontSize: tokens.fontSize.xs, color: 'var(--color-textSecondary)' }}>状态:</span>
+            <span style={{ fontSize: tokens.fontSize.xs, color: 'var(--color-textSecondary)' }}>{t.editor.status}</span>
             <span style={{
               width: 6, height: 6, borderRadius: tokens.radius.full, display: 'inline-block',
               backgroundColor: isDirty ? 'var(--color-accent)' : 'var(--color-success)',
@@ -144,11 +146,11 @@ export function Editor() {
                 fontSize: tokens.fontSize.xs, cursor: isDirty ? 'pointer' : 'default',
                 color: isDirty ? 'var(--color-accent)' : 'var(--color-textTertiary)',
               }}
-            >{isDirty ? '未保存' : '已保存'}</span>
+            >{isDirty ? t.editor.unsaved : t.editor.saved}</span>
           </span>
 
           <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <span style={{ fontSize: tokens.fontSize.xs, color: 'var(--color-textSecondary)' }}>文件名:</span>
+            <span style={{ fontSize: tokens.fontSize.xs, color: 'var(--color-textSecondary)' }}>{t.editor.fileName}</span>
           {isEditingName ? (
             <input
               data-name-input
@@ -166,7 +168,7 @@ export function Editor() {
           ) : (
             <span
               onClick={startEditName}
-              title="点击编辑文件名"
+              title={t.editor.clickToEditName}
               style={{
                 fontSize: tokens.fontSize.base, fontWeight: 500,
                 color: 'var(--color-textPrimary)', cursor: 'pointer',
@@ -182,7 +184,7 @@ export function Editor() {
           {/* 标签管理 */}
           <button onClick={() => setShowTagDialog(true)} style={{
             ...btnBase, color: 'var(--color-textSecondary)', border: '1px solid var(--color-border)',
-          }}>管理标签</button>
+          }}>{t.editor.manageTags}</button>
 
           {/* 标签列表 */}
           {currentFileTags.length > 0 && (
@@ -201,7 +203,7 @@ export function Editor() {
           {/* 删除 */}
           <button onClick={() => setConfirming(true)} style={{
             ...btnBase, background: 'var(--color-danger)', color: '#FFF',
-          }}>删除</button>
+          }}>{t.common.delete}</button>
         </div>
       )}
 
@@ -388,7 +390,7 @@ export function Editor() {
           onChange={onChange}
           plugins={plugins}
           mode="split"
-          placeholder={isReferenced ? '引用文件 · 只读' : '在此编辑 Markdown...'}
+          placeholder={isReferenced ? t.editor.referencedPlaceholder : t.editor.placeholder}
         />
         {isReferenced && (
           <div style={{
@@ -402,11 +404,11 @@ export function Editor() {
       {confirming && !isReferenced && (
         <div onClick={() => setConfirming(false)} style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'var(--color-overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div onClick={e => e.stopPropagation()} style={{ width: 380, background: 'var(--color-contentBg)', borderRadius: tokens.radius.xl, padding: 24, boxShadow: '0 16px 40px var(--color-shadow)' }}>
-            <h3 style={{ margin: '0 0 8px', fontSize: tokens.fontSize.lg, color: 'var(--color-textPrimary)' }}>确认删除</h3>
-            <p style={{ margin: '0 0 20px', fontSize: tokens.fontSize.sm, color: 'var(--color-textSecondary)' }}>确定要删除 <strong>{currentFileName}</strong> 吗？此操作不可撤销。</p>
+            <h3 style={{ margin: '0 0 8px', fontSize: tokens.fontSize.lg, color: 'var(--color-textPrimary)' }}>{t.editor.deleteConfirmTitle}</h3>
+            <p style={{ margin: '0 0 20px', fontSize: tokens.fontSize.sm, color: 'var(--color-textSecondary)' }}>{t.editor.deleteConfirmPrefix} <strong>{currentFileName}</strong> {t.editor.deleteConfirmSuffix}</p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-              <button onClick={() => setConfirming(false)} style={{ padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm, fontWeight: 500, cursor: 'pointer', background: 'transparent', color: 'var(--color-textSecondary)', border: 'none', fontFamily: 'inherit' }}>取消</button>
-              <button onClick={handleDelete} style={{ padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm, fontWeight: 600, cursor: 'pointer', background: 'var(--color-danger)', color: '#FFF', border: 'none', fontFamily: 'inherit' }}>删除</button>
+              <button onClick={() => setConfirming(false)} style={{ padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm, fontWeight: 500, cursor: 'pointer', background: 'transparent', color: 'var(--color-textSecondary)', border: 'none', fontFamily: 'inherit' }}>{t.common.cancel}</button>
+              <button onClick={handleDelete} style={{ padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm, fontWeight: 600, cursor: 'pointer', background: 'var(--color-danger)', color: '#FFF', border: 'none', fontFamily: 'inherit' }}>{t.common.delete}</button>
             </div>
           </div>
         </div>

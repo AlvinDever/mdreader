@@ -3,6 +3,7 @@ import type { TreeNode } from '../core/models'
 import { useApp } from '../context/AppContext'
 import { useContextMenu } from './ContextMenu'
 import { tokens } from '../styles/tokens'
+import { useI18n } from '../i18n/useI18n'
 import { ChevronRight as ChevronRightIcon, Folder, File, Link as LinkIcon, TriangleAlert, FolderOpen, Trash2, Pencil } from 'lucide-react'
 
 // ---- Styles ----
@@ -191,6 +192,7 @@ export function FileTree() {
   const { fileTree, currentFilePath, isLoading, deletePath, renamePath, renameFolderPath, moveFile, convertToLocal, deleteReference, createNewFile, createNewFolder } = useApp()
   const { openFile, setCurrentFolder } = useApp()
   const { show: showContextMenu } = useContextMenu()
+  const { t } = useI18n()
 
   // ---- Drag state (centralized) ----
   const dragSourceRef = useRef<string | null>(null)       // ref for event handlers (never read during render)
@@ -307,21 +309,21 @@ export function FileTree() {
     if (isDir) {
       const name = node.path.split('/').pop() || node.path
       showContextMenu([
-        { label: '新建文件', action: () => createNewFile(node.path) },
-        { label: '新建文件夹', action: () => createNewFolder(node.path) },
+        { label: t.fileTree.newFile, action: () => createNewFile(node.path) },
+        { label: t.fileTree.newFolder, action: () => createNewFolder(node.path) },
         {
-          label: '重命名',
+          label: t.common.rename,
           icon: <Pencil size={14} strokeWidth={2} />,
           action: () => { setEditingFolder(node.path); setEditingFolderName(name) },
         },
         {
-          label: '删除文件夹',
+          label: t.fileTree.deleteFolder,
           icon: <Trash2 size={14} strokeWidth={2} />,
           danger: true,
           action: () => {
             const fileCount = node.file_count ?? 0
             if (fileCount > 0) {
-              alert(`文件夹 "${name}" 不为空（包含 ${fileCount} 个文件），无法删除。\n请先清空文件夹内的文件后再试。`)
+              alert(t.fileTree.folderNotEmpty(name, fileCount))
             } else {
               setConfirmDeletePath({ path: node.path, name, isDir: true })
             }
@@ -331,9 +333,9 @@ export function FileTree() {
     } else if (node.is_referenced) {
       const name = node.path.split('/').pop() || node.path
       showContextMenu([
-        { label: '转为本地文件', action: () => convertToLocal(node.path) },
+        { label: t.fileTree.convertToLocal, action: () => convertToLocal(node.path) },
         {
-          label: '删除引用链接',
+          label: t.fileTree.deleteReferenceLink,
           icon: <Trash2 size={14} strokeWidth={2} />,
           danger: true,
           action: () => setConfirmDeletePath({ path: node.path, name, isDir: false, isReference: true }),
@@ -345,24 +347,24 @@ export function FileTree() {
       const nameWithoutExt = name.endsWith('.md') ? name.slice(0, -3) : name
       showContextMenu([
         {
-          label: '重命名',
+          label: t.common.rename,
           icon: <Pencil size={14} strokeWidth={2} />,
           action: () => {
-            const newName = window.prompt('新文件名（不含 .md 扩展名）:', nameWithoutExt)
+            const newName = window.prompt(t.fileTree.promptNewName, nameWithoutExt)
             if (newName && newName !== nameWithoutExt) {
               renamePath(node.path, newName)
             }
           },
         },
         {
-          label: '删除',
+          label: t.common.delete,
           icon: <Trash2 size={14} strokeWidth={2} />,
           danger: true,
           action: () => setConfirmDeletePath({ path: node.path, name, isDir: false }),
         },
       ], e.clientX, e.clientY)
     }
-  }, [showContextMenu, createNewFile, createNewFolder, setEditingFolder, setEditingFolderName, convertToLocal, renamePath, setConfirmDeletePath])
+  }, [showContextMenu, createNewFile, createNewFolder, setEditingFolder, setEditingFolderName, convertToLocal, renamePath, setConfirmDeletePath, t])
 
   const commitFolderRename = useCallback(() => {
     if (!editingFolder) return
@@ -401,13 +403,13 @@ export function FileTree() {
     >
       {isLoading ? (
         <div style={{ padding: 32, textAlign: 'center', fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)' }}>
-          加载中...
+          {t.common.loading}
         </div>
       ) : fileTree.length === 0 ? (
         <div style={{ padding: 32, textAlign: 'center', fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)' }}>
-          暂无文件
+          {t.fileTree.empty}
           <br />
-          <span style={{ fontSize: 11 }}>点击 + 新建第一个 Markdown 文件</span>
+          <span style={{ fontSize: 11 }}>{t.fileTree.emptyHint}</span>
         </div>
       ) : (
       <>
@@ -445,7 +447,7 @@ export function FileTree() {
         >
           <FolderOpen size={16} fill="#F59E0B" style={{ flexShrink: 0 }} />
           <span style={{ flex: 1, fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)' }}>
-            拖到此处移至根目录
+            {t.fileTree.dropToRoot}
           </span>
         </div>
       )}
@@ -492,22 +494,22 @@ export function FileTree() {
           }}>
             <p style={{ margin: '0 0 20px', fontSize: tokens.fontSize.sm, color: 'var(--color-textSecondary)', textAlign: 'center' }}>
               {confirmDeletePath.isReference
-                ? `确定删除引用链接 "${confirmDeletePath.name}" 吗？`
+                ? t.fileTree.deleteReferenceConfirm(confirmDeletePath.name)
                 : confirmDeletePath.isDir
-                  ? '确定删除文件夹吗？'
-                  : `确定删除文件 "${confirmDeletePath.name}" 吗？`}
+                  ? t.fileTree.deleteFolderConfirm
+                  : t.fileTree.deleteFileConfirm(confirmDeletePath.name)}
             </p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
               <button onClick={() => setConfirmDeletePath(null)} style={{
                 padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm,
                 fontWeight: 500, cursor: 'pointer', background: 'transparent',
                 color: 'var(--color-textSecondary)', border: 'none', fontFamily: 'inherit',
-              }}>取消</button>
+              }}>{t.common.cancel}</button>
               <button onClick={handleConfirmDelete} style={{
                 padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm,
                 fontWeight: 600, cursor: 'pointer', background: 'var(--color-danger)',
                 color: '#FFF', border: 'none', fontFamily: 'inherit',
-              }}>删除</button>
+              }}>{t.common.delete}</button>
             </div>
           </div>
         </div>

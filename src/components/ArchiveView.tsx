@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { deleteSearchArchiveCmd } from '../core'
 import { tokens } from '../styles/tokens'
+import { useI18n } from '../i18n/useI18n'
 import { Search, Trash2, ChevronRight, Calendar } from 'lucide-react'
 
 interface ArchiveMenuState {
@@ -13,6 +14,7 @@ interface ArchiveMenuState {
 
 export function ArchiveView() {
   const { archives, refreshArchives, setViewMode, search } = useApp()
+  const { lang, t } = useI18n()
   const [contextMenu, setContextMenu] = useState<ArchiveMenuState | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
@@ -41,8 +43,8 @@ export function ArchiveView() {
       <div style={{ flex: 1, overflowY: 'auto', padding: '8px 0' }}>
         {archives.length === 0 ? (
           <div style={{ padding: 32, textAlign: 'center', color: 'var(--color-textTertiary)', fontSize: tokens.fontSize.sm }}>
-            暂无归档记录
-            <br /><span style={{ fontSize: 11 }}>在搜索中开启「保存搜索结果」即可生成归档</span>
+            {t.archive.empty}
+            <br /><span style={{ fontSize: 11 }}>{t.archive.emptyHint}</span>
           </div>
         ) : (
           archives.map(a => (
@@ -71,7 +73,7 @@ export function ArchiveView() {
                   {a.keywords}
                 </div>
                 <div style={{ fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)', marginTop: 1 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Calendar size={12} strokeWidth={2} /> {new Date(a.timestamp).toLocaleString('zh-CN')}</span> · 匹配 {a.count} 个文件
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Calendar size={12} strokeWidth={2} /> {new Date(a.timestamp).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US')}</span> · {t.archive.matchedFiles(a.count)}
                 </div>
               </div>
               <ChevronRight size={16} strokeWidth={2} style={{ color: 'var(--color-textTertiary)', flexShrink: 0 }} />
@@ -85,8 +87,8 @@ export function ArchiveView() {
         padding: '8px 20px', fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)',
         borderTop: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between',
       }}>
-        <span>共 <strong>{archives.length}</strong> 条归档</span>
-        <span>最多保留 50 条</span>
+        <span>{t.archive.totalPrefix} <strong>{archives.length}</strong> {t.archive.totalSuffix}</span>
+        <span>{t.archive.maxRetained}</span>
       </div>
 
       {/* Context Menu — backdrop catches clicks to close */}
@@ -131,7 +133,7 @@ export function ArchiveView() {
               onMouseEnter={e => { e.currentTarget.style.background = 'var(--color-sidebarHover)' }}
               onMouseLeave={e => { e.currentTarget.style.background = 'none' }}
             >
-              <Trash2 size={14} strokeWidth={2} /> 删除归档
+              <Trash2 size={14} strokeWidth={2} /> {t.archive.deleteArchive}
             </button>
           </div>
         </div>
@@ -149,19 +151,19 @@ export function ArchiveView() {
             padding: 24, minWidth: 300, maxWidth: 400,
           }}>
             <p style={{ margin: '0 0 20px', fontSize: tokens.fontSize.sm, color: 'var(--color-textSecondary)', textAlign: 'center' }}>
-              确定删除该归档记录吗？
+              {t.archive.deleteConfirm}
             </p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
               <button onClick={() => setConfirmDeleteId(null)} style={{
                 padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm,
                 fontWeight: 500, cursor: 'pointer', background: 'transparent',
                 color: 'var(--color-textSecondary)', border: 'none', fontFamily: 'inherit',
-              }}>取消</button>
+              }}>{t.common.cancel}</button>
               <button onClick={handleConfirmDelete} style={{
                 padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm,
                 fontWeight: 600, cursor: 'pointer', background: 'var(--color-danger)',
                 color: '#FFF', border: 'none', fontFamily: 'inherit',
-              }}>删除</button>
+              }}>{t.common.delete}</button>
             </div>
           </div>
         </div>

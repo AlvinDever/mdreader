@@ -1,14 +1,20 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
 import type { ViewMode, TreeNode, SearchResultItem, SearchArchive, TagIndex, WorkspaceInfo } from '../core/models'
 import type { ReferenceInfo } from '../core/models'
-import { FileManager, searchEngine, tagManager, importExport, workspaceManager } from '../core'
+import { FileManager, searchEngine, tagManager, importExport, workspaceManager, WORKSPACE_NAME_EMPTY, WORKSPACE_NAME_TOO_LONG } from '../core'
 import { addReferenceCmd, convertReferenceCmd, deleteReferenceCmd, checkReferencesCmd, getReferenceInfoCmd, markReferenceSyncedCmd } from '../core'
 import { listSearchArchivesCmd } from '../core'
 import { mergeReferenceStatus } from '../core/FileManager'
+import { dicts, type Lang } from '../i18n'
 
 interface AppState {
   // View
   viewMode: ViewMode
+
+  // Language
+  lang: Lang
+  setLang: (lang: Lang) => void
+  toggleLang: () => void
 
   // Workspace
   activeWorkspace: string | null
@@ -90,6 +96,10 @@ const AppContext = createContext<AppState | null>(null)
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [viewMode, setViewMode] = useState<ViewMode>('editor')
+  const [lang, setLang] = useState<Lang>(() => {
+    const stored = localStorage.getItem('mdreader-lang')
+    return stored === 'en' ? 'en' : 'zh'
+  })
   const [currentFilePath, setCurrentFilePath] = useState<string | null>(null)
   const [currentFileContent, setCurrentFileContent] = useState('')
   const [currentFileName, setCurrentFileName] = useState('')
@@ -121,6 +131,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const fileManager = useRef(new FileManager())
   const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  // Persist language and keep the document language attribute in sync
+  useEffect(() => {
+    localStorage.setItem('mdreader-lang', lang)
+    document.documentElement.setAttribute('lang', lang === 'zh' ? 'zh-CN' : 'en')
+  }, [lang])
+
+  const toggleLang = useCallback(() => {
+    setLang(prev => (prev === 'zh' ? 'en' : 'zh'))
+  }, [])
+
+  const t = dicts[lang]
+
+  // Map core validation error codes to localized messages
+  const localizeError = useCallback((e: unknown): string => {
+    const message = e instanceof Error ? e.message : String(e)
+    if (message.includes(WORKSPACE_NAME_EMPTY)) return t.appContext.workspaceNameEmpty
+    if (message.includes(WORKSPACE_NAME_TOO_LONG)) return t.appContext.workspaceNameTooLong
+    return message
+  }, [t])
 
   // Refresh workspace list from backend
   const refreshWorkspaces = useCallback(async () => {
@@ -177,10 +207,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return ws
     } catch (e) {
       const { message: tauriMsg } = await import('@tauri-apps/plugin-dialog')
-      await tauriMsg(String(e), { title: '创建失败', kind: 'error' })
+      await tauriMsg(localizeError(e), { title: t.appContext.createFailed, kind: 'error' })
       throw e
     }
-  }, [refreshWorkspaces])
+  }, [refreshWorkspaces, t, localizeError])
 
   const deleteWorkspaceAction = useCallback(async (name: string): Promise<void> => {
     try {
@@ -191,9 +221,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await refreshWorkspaces()
     } catch (e) {
       const { message: tauriMsg } = await import('@tauri-apps/plugin-dialog')
-      await tauriMsg(String(e), { title: '删除失败', kind: 'error' })
+      await tauriMsg(localizeError(e), { title: t.appContext.deleteFailed, kind: 'error' })
     }
-  }, [refreshWorkspaces, activeWorkspace, switchWorkspace])
+  }, [refreshWorkspaces, activeWorkspace, switchWorkspace, t, localizeError])
 
   const renameWorkspaceAction = useCallback(async (oldName: string, newName: string): Promise<void> => {
     try {
@@ -204,9 +234,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await refreshWorkspaces()
     } catch (e) {
       const { message: tauriMsg } = await import('@tauri-apps/plugin-dialog')
-      await tauriMsg(String(e), { title: '重命名失败', kind: 'error' })
+      await tauriMsg(localizeError(e), { title: t.appContext.renameFailed, kind: 'error' })
     }
-  }, [refreshWorkspaces, activeWorkspace])
+  }, [refreshWorkspaces, activeWorkspace, t, localizeError])
 
   const reorderWorkspacesAction = useCallback(async (orderedNames: string[]) => {
     // Update local state immediately
@@ -271,14 +301,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const actualName = actualPath.split('/').pop() || ''
       if (actualName !== originalName) {
         const { message: tauriMsg } = await import('@tauri-apps/plugin-dialog')
-        await tauriMsg(`文件 "${originalName}" 与现有文件重名，已自动重命名为 "${actualName}"`, { title: '文件名冲突', kind: 'info' })
+        await tauriMsg(t.appContext.nameConflictMessage(originalName, actualName), { title: t.appContext.nameConflict, kind: 'info' })
       }
       await refreshFileTree()
     } catch (e) {
       const { message: tauriMsg } = await import('@tauri-apps/plugin-dialog')
-      await tauriMsg(String(e), { title: '添加引用失败', kind: 'error' })
+      await tauriMsg(String(e), { title: t.appContext.addReferenceFailed, kind: 'error' })
     }
-  }, [currentFolder, refreshFileTree])
+  }, [currentFolder, refreshFileTree, t])
 
   const convertToLocal = useCallback(async (path: string) => {
     try {
@@ -291,9 +321,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await refreshFileTree()
     } catch (e) {
       const { message: tauriMsg } = await import('@tauri-apps/plugin-dialog')
-      await tauriMsg(String(e), { title: '转换失败', kind: 'error' })
+      await tauriMsg(String(e), { title: t.appContext.convertFailed, kind: 'error' })
     }
-  }, [currentFilePath, refreshFileTree])
+  }, [currentFilePath, refreshFileTree, t])
 
   const deleteReferenceAction = useCallback(async (path: string) => {
     try {
@@ -309,9 +339,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await refreshFileTree()
     } catch (e) {
       const { message: tauriMsg } = await import('@tauri-apps/plugin-dialog')
-      await tauriMsg(String(e), { title: '删除引用失败', kind: 'error' })
+      await tauriMsg(String(e), { title: t.appContext.deleteReferenceFailed, kind: 'error' })
     }
-  }, [currentFilePath, refreshFileTree])
+  }, [currentFilePath, refreshFileTree, t])
 
   const openFile = useCallback(async (path: string, name: string) => {
     try {
@@ -362,7 +392,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const createNewFile = useCallback(async (parentFolder?: string) => {
     const folder = parentFolder ?? currentFolderRef.current
-    const baseName = `未命名-${Date.now()}.md`
+    const baseName = `${t.appContext.untitled}-${Date.now()}.md`
     const filePath = folder ? `${folder}/${baseName}` : baseName
     try {
       await fileManager.current.createFile(filePath)
@@ -372,7 +402,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       console.error('Failed to create file:', e)
     }
-  }, [refreshFileTree, openFile])
+  }, [refreshFileTree, openFile, t])
 
   const createNewFolder = useCallback((parentFolder?: string) => {
     const parent = parentFolder ?? ''
@@ -429,7 +459,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const deleteCurrentFile = useCallback(async () => {
     if (!currentFilePath) return
     if (currentFileReference) {
-      alert('引用文件不能删除，请先转为本地文件')
+      alert(t.appContext.referenceCannotDelete)
       return
     }
     try {
@@ -443,7 +473,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       console.error('Failed to delete file:', e)
     }
-  }, [currentFilePath, currentFileReference, refreshFileTree])
+  }, [currentFilePath, currentFileReference, refreshFileTree, t])
 
   const moveFile = useCallback(async (sourcePath: string, targetDir: string) => {
     if (!sourcePath || targetDir === undefined) return
@@ -496,7 +526,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const refInfo = await getReferenceInfoCmd(path)
       if (refInfo) {
-        alert('引用文件不能删除，请先转为本地文件')
+        alert(t.appContext.referenceCannotDelete)
         return
       }
     } catch {
@@ -520,12 +550,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (e) {
       console.error('Failed to delete path:', e)
-      alert(`删除失败: ${e}`)
+      alert(t.appContext.deleteFailedWithError(String(e)))
     } finally {
       await refreshFileTree()
       await refreshTags()
     }
-  }, [currentFilePath, refreshFileTree, refreshTags])
+  }, [currentFilePath, refreshFileTree, refreshTags, t])
 
   const renamePath = useCallback(async (path: string, newName: string) => {
     if (!path || !newName.trim()) return
@@ -551,12 +581,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (e) {
       console.error('Failed to rename:', e)
-      alert(`重命名失败: ${e}`)
+      alert(t.appContext.renameFailedWithError(String(e)))
     } finally {
       await refreshFileTree()
       await refreshTags()
     }
-  }, [currentFilePath, currentFileContent, refreshFileTree, refreshTags])
+  }, [currentFilePath, currentFileContent, refreshFileTree, refreshTags, t])
 
   const renameFolderPath = useCallback(async (path: string, newName: string) => {
     if (!path || !newName.trim()) return
@@ -578,11 +608,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (e) {
       console.error('Failed to rename folder:', e)
-      alert(`重命名失败: ${e}`)
+      alert(t.appContext.renameFailedWithError(String(e)))
     } finally {
       await refreshFileTree()
     }
-  }, [currentFolder, currentFilePath, refreshFileTree])
+  }, [currentFolder, currentFilePath, refreshFileTree, t])
 
   const search = useCallback((query: string) => {
     setSearchQuery(query)
@@ -685,6 +715,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const value: AppState = {
     viewMode, setViewMode,
+    lang, setLang, toggleLang,
     activeWorkspace, workspaceList,
     refreshWorkspaces, switchWorkspace,
     createWorkspace: createWorkspaceAction,

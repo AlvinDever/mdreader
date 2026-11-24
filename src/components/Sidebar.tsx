@@ -4,6 +4,7 @@ import { importExport } from '../core'
 import { FileTree } from './FileTree'
 import { useContextMenu } from './ContextMenu'
 import { tokens } from '../styles/tokens'
+import { useI18n } from '../i18n/useI18n'
 import { Sun, Moon, Tag, Archive, Search, FilePlus, FolderPlus, Download, Link, FileOutput, Hash, Pencil, Trash2, X } from 'lucide-react'
 
 // ---- Styles ----
@@ -59,6 +60,7 @@ export function Sidebar({ isDark, onToggleDarkMode }: SidebarProps) {
     activeWorkspace, workspaceList,
     switchWorkspace, createWorkspace, deleteWorkspace, renameWorkspace, reorderWorkspaces,
   } = useApp()
+  const { t, toggleLang } = useI18n()
   const sidebarRef = useRef<HTMLDivElement>(null)
   const [sidebarWidth, setSidebarWidth] = useState<number>(tokens.sidebarWidth)
   const [editingWs, setEditingWs] = useState<string | null>(null)
@@ -162,12 +164,12 @@ export function Sidebar({ isDark, onToggleDarkMode }: SidebarProps) {
       const { save } = await import('@tauri-apps/plugin-dialog')
       const selected = await save({
         defaultPath: `MDReader-${activeWorkspace || 'Default'}.zip`,
-        filters: [{ name: 'ZIP 归档', extensions: ['zip'] }],
+        filters: [{ name: t.sidebar.zipArchive, extensions: ['zip'] }],
       })
       if (!selected) return
       const result = await importExport.exportZip(selected)
       const { message } = await import('@tauri-apps/plugin-dialog')
-      await message(result, { title: '导出完成' })
+      await message(result, { title: t.sidebar.exportComplete })
     } catch (e) {
       console.error('Export failed:', e)
     }
@@ -191,29 +193,35 @@ export function Sidebar({ isDark, onToggleDarkMode }: SidebarProps) {
         />
         {/* Top toolbar */}
         <div style={toolbarStyle}>
-          <span style={{ fontWeight: 600, fontSize: tokens.fontSize.sm, color: 'var(--color-textPrimary)' }}>当前工作区: {activeWorkspace || 'Default'}</span>
+          <span style={{ fontWeight: 600, fontSize: tokens.fontSize.sm, color: 'var(--color-textPrimary)' }}>{t.sidebar.currentWorkspace}: {activeWorkspace || 'Default'}</span>
           <span style={{ flex: 1 }} />
-          <button style={toolbarBtnStyle} onClick={() => setViewMode('search')} aria-label="搜索 (Ctrl+K)">
+          <button style={toolbarBtnStyle} onClick={() => setViewMode('search')} aria-label={t.sidebar.searchShortcut}>
             <Search size={18} strokeWidth={2} />
           </button>
-          <button style={toolbarBtnStyle} onClick={onToggleDarkMode} aria-label="深色模式">{isDark ? <Moon size={18} strokeWidth={2} /> : <Sun size={18} strokeWidth={2} />}</button>
+          <button style={toolbarBtnStyle} onClick={onToggleDarkMode} aria-label={t.sidebar.darkMode}>{isDark ? <Moon size={18} strokeWidth={2} /> : <Sun size={18} strokeWidth={2} />}</button>
+          <button
+            style={{ ...toolbarBtnStyle, fontFamily: 'inherit', fontSize: tokens.fontSize.xs, fontWeight: 600 }}
+            onClick={toggleLang}
+            title={t.language.title}
+            aria-label={t.language.title}
+          >{t.language.button}</button>
         </div>
 
         {/* Action bar */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 2, padding: '8px 16px' }}>
-          <button style={toolbarBtnStyle} onClick={() => createNewFile()} title="新建文件">
+          <button style={toolbarBtnStyle} onClick={() => createNewFile()} title={t.sidebar.newFile}>
             <FilePlus size={18} strokeWidth={2} />
           </button>
-          <button style={toolbarBtnStyle} onClick={() => createNewFolder()} title="新建文件夹">
+          <button style={toolbarBtnStyle} onClick={() => createNewFolder()} title={t.sidebar.newFolder}>
             <FolderPlus size={18} strokeWidth={2} />
           </button>
-          <button style={toolbarBtnStyle} onClick={addReference} title="添加引用文件">
+          <button style={toolbarBtnStyle} onClick={addReference} title={t.sidebar.addReference}>
             <Link size={18} strokeWidth={2} />
           </button>
-          <button style={toolbarBtnStyle} onClick={importFile} title="导入文件">
+          <button style={toolbarBtnStyle} onClick={importFile} title={t.sidebar.importFile}>
             <Download size={18} strokeWidth={2} />
           </button>
-          <button style={toolbarBtnStyle} onClick={handleExportZip} title="导出 ZIP">
+          <button style={toolbarBtnStyle} onClick={handleExportZip} title={t.sidebar.exportZip}>
             <FileOutput size={18} strokeWidth={2} />
           </button>
         </div>
@@ -227,14 +235,14 @@ export function Sidebar({ isDark, onToggleDarkMode }: SidebarProps) {
         <div style={footerAreaStyle}>
           <button style={footerEntryStyle} onClick={() => setViewMode('tagSearch')}>
             <span style={{ color: 'var(--color-textTertiary)', display: 'flex' }}><Tag size={14} strokeWidth={2} /></span>
-            <span style={labelStyle}>标签搜索</span>
+            <span style={labelStyle}>{t.sidebar.tagSearch}</span>
             <Hash size={10} strokeWidth={2} style={{ color: 'var(--color-textTertiary)' }} />
             <span style={badgeStyle}>{tagCount}</span>
           </button>
 
           <button style={footerEntryStyle} onClick={() => setViewMode('archive')}>
             <span style={{ color: 'var(--color-textTertiary)', display: 'flex' }}><Archive size={14} strokeWidth={2} /></span>
-            <span style={labelStyle}>搜索归档</span>
+            <span style={labelStyle}>{t.sidebar.searchArchive}</span>
             <Hash size={10} strokeWidth={2} style={{ color: 'var(--color-textTertiary)' }} />
             <span style={badgeStyle}>{archives.length}</span>
           </button>
@@ -246,10 +254,10 @@ export function Sidebar({ isDark, onToggleDarkMode }: SidebarProps) {
             <span style={{
               fontSize: tokens.fontSize.sm, fontWeight: 600, color: 'var(--color-textSecondary)', flex: 1,
               userSelect: 'none',
-            }}>工作区</span>
+            }}>{t.sidebar.workspaces}</span>
             <button
               onClick={() => {
-                const name = prompt('请输入新工作区名称：')
+                const name = prompt(t.sidebar.promptNewWorkspace)
                 if (name && name.trim()) createWorkspace(name.trim())
               }}
               style={{
@@ -258,13 +266,13 @@ export function Sidebar({ isDark, onToggleDarkMode }: SidebarProps) {
                 background: 'none', border: 'none', fontSize: 18, lineHeight: 1,
                 transition: 'background 150ms ease',
               }}
-              title="新建工作区"
+              title={t.sidebar.newWorkspace}
             >+</button>
           </div>
 
           <div ref={wsListRef} style={{ maxHeight: 210, overflowY: 'auto' }}>
           {workspaceList.length === 0 ? (
-            <span style={{ fontSize: tokens.fontSize.sm, color: 'var(--color-textTertiary)', padding: '4px 0' }}>无工作区</span>
+            <span style={{ fontSize: tokens.fontSize.sm, color: 'var(--color-textTertiary)', padding: '4px 0' }}>{t.sidebar.noWorkspaces}</span>
           ) : (
             workspaceList.map(ws => {
               const isActive = activeWorkspace === ws.name
@@ -315,12 +323,12 @@ export function Sidebar({ isDark, onToggleDarkMode }: SidebarProps) {
                     e.preventDefault()
                     showContextMenu([
                       {
-                        label: '重命名',
+                        label: t.sidebar.rename,
                         icon: <Pencil size={14} strokeWidth={2} />,
                         action: () => { setEditingWs(ws.name); setWsEditName(ws.name) },
                       },
                       {
-                        label: '删除',
+                        label: t.sidebar.delete,
                         icon: <Trash2 size={14} strokeWidth={2} />,
                         danger: true,
                         action: () => setConfirmDeleteWs(ws.name),
@@ -343,12 +351,12 @@ export function Sidebar({ isDark, onToggleDarkMode }: SidebarProps) {
                   <button
                     onClick={e => { e.stopPropagation(); setEditingWs(ws.name); setWsEditName(ws.name) }}
                     style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-textTertiary)', fontSize: 12, padding: 0, lineHeight: 1, opacity: 0.6 }}
-                    title="重命名"
+                    title={t.sidebar.rename}
                   ><Pencil size={12} strokeWidth={2} /></button>
                   <button
                     onClick={e => { e.stopPropagation(); setConfirmDeleteWs(ws.name) }}
                     style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-danger)', fontSize: 13, padding: 0, lineHeight: 1, opacity: 0.7 }}
-                    title="删除"
+                    title={t.sidebar.delete}
                   ><X size={13} strokeWidth={2} /></button>
                 </div>
               )
@@ -362,11 +370,11 @@ export function Sidebar({ isDark, onToggleDarkMode }: SidebarProps) {
       {confirmDeleteWs && (
         <div onClick={() => setConfirmDeleteWs(null)} style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'var(--color-overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div onClick={e => e.stopPropagation()} style={{ width: 380, background: 'var(--color-contentBg)', borderRadius: tokens.radius.xl, padding: 24, boxShadow: '0 16px 40px var(--color-shadow)' }}>
-            <h3 style={{ margin: '0 0 8px', fontSize: tokens.fontSize.lg, color: 'var(--color-textPrimary)' }}>确认删除</h3>
-            <p style={{ margin: '0 0 20px', fontSize: tokens.fontSize.sm, color: 'var(--color-textSecondary)' }}>确定要删除工作区 <strong>{confirmDeleteWs}</strong> 吗？此操作不可撤销。</p>
+            <h3 style={{ margin: '0 0 8px', fontSize: tokens.fontSize.lg, color: 'var(--color-textPrimary)' }}>{t.sidebar.confirmDelete}</h3>
+            <p style={{ margin: '0 0 20px', fontSize: tokens.fontSize.sm, color: 'var(--color-textSecondary)' }}>{t.sidebar.deleteConfirmPrefix} <strong>{confirmDeleteWs}</strong> {t.sidebar.deleteConfirmSuffix}</p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-              <button onClick={() => setConfirmDeleteWs(null)} style={{ padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm, fontWeight: 500, cursor: 'pointer', background: 'transparent', color: 'var(--color-textSecondary)', border: 'none', fontFamily: 'inherit' }}>取消</button>
-              <button onClick={async () => { await deleteWorkspace(confirmDeleteWs); setConfirmDeleteWs(null) }} style={{ padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm, fontWeight: 600, cursor: 'pointer', background: 'var(--color-danger)', color: '#FFF', border: 'none', fontFamily: 'inherit' }}>删除</button>
+              <button onClick={() => setConfirmDeleteWs(null)} style={{ padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm, fontWeight: 500, cursor: 'pointer', background: 'transparent', color: 'var(--color-textSecondary)', border: 'none', fontFamily: 'inherit' }}>{t.sidebar.cancel}</button>
+              <button onClick={async () => { await deleteWorkspace(confirmDeleteWs); setConfirmDeleteWs(null) }} style={{ padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm, fontWeight: 600, cursor: 'pointer', background: 'var(--color-danger)', color: '#FFF', border: 'none', fontFamily: 'inherit' }}>{t.sidebar.delete}</button>
             </div>
           </div>
         </div>

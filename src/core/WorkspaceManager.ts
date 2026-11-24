@@ -10,6 +10,10 @@ import {
   saveWorkspaceOrderCmd,
 } from './TauriStorageAdapter'
 
+/** Error codes surfaced to the UI for localization. */
+export const WORKSPACE_NAME_EMPTY = 'workspace-name-empty'
+export const WORKSPACE_NAME_TOO_LONG = 'workspace-name-too-long'
+
 /**
  * WorkspaceManager — manages workspace lifecycle and active workspace state.
  *
@@ -25,8 +29,8 @@ class WorkspaceManager {
   /** Create a new workspace */
   async create(name: string): Promise<WorkspaceInfo> {
     const trimmed = name.trim()
-    if (!trimmed) throw new Error('工作区名称不能为空')
-    if (trimmed.length > 50) throw new Error('工作区名称不能超过50个字符')
+    if (!trimmed) throw new Error(WORKSPACE_NAME_EMPTY)
+    if (trimmed.length > 50) throw new Error(WORKSPACE_NAME_TOO_LONG)
     return createWorkspaceCmd(trimmed)
   }
 
@@ -38,8 +42,8 @@ class WorkspaceManager {
   /** Rename a workspace */
   async rename(oldName: string, newName: string): Promise<void> {
     const trimmed = newName.trim()
-    if (!trimmed) throw new Error('工作区名称不能为空')
-    if (trimmed.length > 50) throw new Error('工作区名称不能超过50个字符')
+    if (!trimmed) throw new Error(WORKSPACE_NAME_EMPTY)
+    if (trimmed.length > 50) throw new Error(WORKSPACE_NAME_TOO_LONG)
     return renameWorkspaceCmd(oldName, trimmed)
   }
 

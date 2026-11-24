@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { tokens } from '../styles/tokens'
+import { useI18n } from '../i18n/useI18n'
 import { AlertOctagon } from 'lucide-react'
 
 interface Props {
@@ -48,6 +49,21 @@ const styles = {
   },
 }
 
+function ErrorFallback({ error, onReset }: { error: Error; onReset: () => void }) {
+  const { t } = useI18n()
+  return (
+    <div style={styles.container}>
+      <div style={styles.icon}><AlertOctagon size={48} strokeWidth={1.5} /></div>
+      <h2 style={styles.title}>{t.error.title}</h2>
+      <p style={styles.message}>{error.message || t.error.unknown}</p>
+      <div style={styles.detail}>{error.stack}</div>
+      <button style={styles.button} onClick={onReset}>
+        {t.error.retry}
+      </button>
+    </div>
+  )
+}
+
 /**
  * ErrorBoundary — catches render errors and shows a fallback UI.
  */
@@ -75,17 +91,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
       const err = this.state.error
 
-      return (
-        <div style={styles.container}>
-          <div style={styles.icon}><AlertOctagon size={48} strokeWidth={1.5} /></div>
-          <h2 style={styles.title}>出了点问题</h2>
-          <p style={styles.message}>{err.message || '发生了未知错误'}</p>
-          <div style={styles.detail}>{err.stack}</div>
-          <button style={styles.button} onClick={this.handleReset}>
-            重试
-          </button>
-        </div>
-      )
+      return <ErrorFallback error={err} onReset={this.handleReset} />
     }
 
     return this.props.children

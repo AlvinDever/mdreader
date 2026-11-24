@@ -4,6 +4,7 @@ import { SearchView } from './SearchView'
 import { ArchiveView } from './ArchiveView'
 import { TagSearchView } from './TagSearchView'
 import { tokens } from '../styles/tokens'
+import { useI18n } from '../i18n/useI18n'
 import { Archive, FilePlus, FolderPlus, Search, Tag } from 'lucide-react'
 
 export function MainContent() {
@@ -12,6 +13,7 @@ export function MainContent() {
     currentFilePath,
     createNewFile,
   } = useApp()
+  const { t } = useI18n()
 
 
 
@@ -33,14 +35,14 @@ export function MainContent() {
             padding: '4px 12px', borderRadius: 6, border: '1px solid var(--color-border)',
             cursor: 'pointer', fontSize: tokens.fontSize.xs, color: 'var(--color-textSecondary)',
             background: 'none', fontFamily: 'inherit',
-          }}>← 返回</button>
+          }}>{t.common.back}</button>
         )}
 
         <span style={{ fontSize: tokens.fontSize.base, fontWeight: 500, color: 'var(--color-textPrimary)' }}>
-          {viewMode === 'search' ? '搜索文件' :
-           viewMode === 'archive' ? <><Archive size={16} strokeWidth={2} /> 搜索归档</> :
-           viewMode === 'tagSearch' ? <><Tag size={14} strokeWidth={2} /> 标签搜索</> :
-           currentFilePath ? '文档浏览/编辑' : 'MDReader'}
+          {viewMode === 'search' ? t.main.searchFiles :
+           viewMode === 'archive' ? <><Archive size={16} strokeWidth={2} /> {t.main.archiveSearch}</> :
+           viewMode === 'tagSearch' ? <><Tag size={14} strokeWidth={2} /> {t.main.tagSearch}</> :
+           currentFilePath ? t.main.editorTitle : 'MDReader'}
         </span>
         {viewMode === 'editor' && currentFilePath && (
           <span style={{ fontSize: tokens.fontSize.sm, color: 'var(--color-textTertiary)' }}>
@@ -65,13 +67,13 @@ export function MainContent() {
             MDReader
           </h1>
           <p style={{ fontSize: tokens.fontSize.sm, color: 'var(--color-textTertiary)', margin: 0 }}>
-            本地优先的 Markdown 文件知识库
+            {t.main.welcomeSubtitle}
           </p>
           <div style={{ display: 'flex', gap: 16, marginTop: 16 }}>
             {[
-              { label: '新建文件', icon: 'new' },
-              { label: '搜索 (Ctrl+K)', icon: 'search' },
-              { label: '打开文件夹', icon: 'folder' },
+              { label: t.main.newFile, icon: 'new' },
+              { label: t.main.searchShortcut, icon: 'search' },
+              { label: t.main.openFolder, icon: 'folder' },
             ].map(item => (
               <button key={item.label} style={{
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,

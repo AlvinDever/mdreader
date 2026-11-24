@@ -1,10 +1,12 @@
 import { useState, useMemo } from 'react'
 import { useApp } from '../context/AppContext'
 import { tokens } from '../styles/tokens'
+import { useI18n } from '../i18n/useI18n'
 import { ChevronRight as ChevronRightIcon, Tag, Search, File } from 'lucide-react'
 
 export function TagSearchView() {
   const { tagIndex, openFile, setViewMode } = useApp()
+  const { t } = useI18n()
   const [filter, setFilter] = useState('')
   const [expandedTags, setExpandedTags] = useState<Set<string>>(new Set())
 
@@ -43,7 +45,7 @@ export function TagSearchView() {
           autoFocus
           value={filter}
           onChange={e => setFilter(e.target.value)}
-          placeholder="搜索标签..."
+          placeholder={t.tagSearch.placeholder}
           style={{
             flex: 1, minWidth: 0, fontSize: tokens.fontSize.base,
             color: 'var(--color-textPrimary)', background: 'transparent',
@@ -56,8 +58,8 @@ export function TagSearchView() {
       <div style={{ flex: 1, overflowY: 'auto', padding: '8px 0' }}>
         {tagNames.length === 0 ? (
           <div style={{ padding: 32, textAlign: 'center', color: 'var(--color-textTertiary)', fontSize: tokens.fontSize.sm }}>
-            {filter ? '未找到匹配的标签' : '暂无标签'}
-            <br /><span style={{ fontSize: 11 }}>为文件添加标签后即可在此搜索</span>
+            {filter ? t.tagSearch.noMatch : t.tagSearch.empty}
+            <br /><span style={{ fontSize: 11 }}>{t.tagSearch.emptyHint}</span>
           </div>
         ) : (
           tagNames.map(tag => {
@@ -85,7 +87,7 @@ export function TagSearchView() {
                     fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)',
                     background: 'var(--color-tagBg)', padding: '2px 8px', borderRadius: tokens.radius.full,
                   }}>
-                    {files.length} 个文件
+                    {t.tagSearch.fileCount(files.length)}
                   </span>
                 </div>
                 {isExpanded && (
@@ -125,7 +127,7 @@ export function TagSearchView() {
         padding: '8px 20px', fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)',
         borderTop: '1px solid var(--color-border)',
       }}>
-        共 <strong>{tagNames.length}</strong> 个标签
+        {t.tagSearch.totalPrefix} <strong>{tagNames.length}</strong> {t.tagSearch.totalSuffix}
       </div>
     </div>
   )

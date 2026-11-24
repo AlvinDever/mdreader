@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { saveSearchArchiveCmd } from '../core'
 import { tokens } from '../styles/tokens'
+import { useI18n } from '../i18n/useI18n'
 import { FileText, Search } from 'lucide-react'
 
 function highlightText(text: string, keywords: string[]): string {
@@ -16,6 +17,7 @@ function highlightText(text: string, keywords: string[]): string {
 
 export function SearchView() {
   const { searchQuery, searchResults, search, setViewMode, openFile, refreshArchives } = useApp()
+  const { t } = useI18n()
   const [saveSearch, setSaveSearch] = useState(false)
   const [saved, setSaved] = useState(false)
 
@@ -50,7 +52,7 @@ export function SearchView() {
           autoFocus
           value={searchQuery}
           onChange={e => handleInput(e.target.value)}
-          placeholder="搜索文件名或内容..."
+          placeholder={t.search.placeholder}
           style={{
             flex: 1, minWidth: 0, fontSize: tokens.fontSize.lg,
             color: 'var(--color-textPrimary)', background: 'transparent',
@@ -71,7 +73,7 @@ export function SearchView() {
           }} />
         </div>
         <span style={{ fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)', whiteSpace: 'nowrap' }}>
-          {saved ? '已保存 ✓' : '保存'}
+          {saved ? t.search.saved : t.search.save}
         </span>
       </div>
 
@@ -79,12 +81,12 @@ export function SearchView() {
       <div style={{ flex: 1, overflowY: 'auto', padding: '8px 0' }}>
         {!searchQuery.trim() ? (
           <div style={{ padding: 32, textAlign: 'center', color: 'var(--color-textTertiary)', fontSize: tokens.fontSize.sm }}>
-            输入关键词搜索所有 Markdown 文件
-            <br /><span style={{ fontSize: 11 }}>支持多关键词（空格分隔），默认 AND 逻辑</span>
+            {t.search.empty}
+            <br /><span style={{ fontSize: 11 }}>{t.search.emptyHint}</span>
           </div>
         ) : searchResults.length === 0 ? (
           <div style={{ padding: 32, textAlign: 'center', color: 'var(--color-textTertiary)', fontSize: tokens.fontSize.sm }}>
-            未找到匹配的结果
+            {t.search.noResults}
           </div>
         ) : (
           searchResults.map((r, i) => (
@@ -103,7 +105,7 @@ export function SearchView() {
                 {r.matched_in_filename && (
                   <span style={{ fontSize: tokens.fontSize.xs, background: 'var(--color-accentLight)',
                     color: 'var(--color-accent)', padding: '1px 8px', borderRadius: tokens.radius.full, fontWeight: 500 }}>
-                    文件名匹配
+                    {t.search.fileNameMatch}
                   </span>
                 )}
               </div>
@@ -122,7 +124,7 @@ export function SearchView() {
         padding: '8px 20px', fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)',
         borderTop: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between',
       }}>
-        <span>共 <strong>{searchResults.length}</strong> 条</span>
+        <span>{t.search.totalPrefix} <strong>{searchResults.length}</strong> {t.search.totalSuffix}</span>
       </div>
 
       <style>{`
