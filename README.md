@@ -12,6 +12,7 @@
   <img src="https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat&logo=typescript&logoColor=white" alt="TypeScript 6" />
   <img src="https://img.shields.io/badge/Rust-1.77+-DEA584?style=flat&logo=rust&logoColor=white" alt="Rust 1.77+" />
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat" alt="Cross Platform" />
+  <img src="https://img.shields.io/badge/license-MIT-green?style=flat" alt="MIT License" />
 </p>
 
 </div>
@@ -199,6 +200,34 @@ npm run tauri     # Tauri CLI
 - [ ] 文件加密 —— 为敏感知识库提供可选的静态加密
 - [ ] Git 集成 —— 在应用内完成提交、差异查看与历史回溯
 - [ ] 插件系统 —— 扩展编辑器与侧边栏能力
+
+## 📄 许可证
+
+本项目基于 [MIT License](./LICENSE) 开源。
+
+```
+MIT License
+
+Copyright (c) 2026 Alvin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ---
 
