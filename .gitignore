@@ -46,8 +46,9 @@ codegraph.db-wal
 # 运行时 PID 文件
 *.pid
 
-# 本地个人配置（可能包含敏感信息）
-.claude/settings.local.json
+# 本地工具配置（Claude Code / MCP，可能含敏感信息）
+.claude/
+.mcp.json
 
 # 临时 diff 文件
 rust_diff.txt
