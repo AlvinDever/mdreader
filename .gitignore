@@ -32,10 +32,8 @@ Docs
 *.sln
 *.sw?
 
-# codegraph 索引缓存
-codegraph.db
-codegraph.db-shm
-codegraph.db-wal
+# codegraph 本地索引（不纳入版本控制）
+.codegraph/
 
 # Claude 会话临时状态
 .superpowers
