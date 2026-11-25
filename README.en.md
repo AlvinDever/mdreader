@@ -47,7 +47,7 @@
 | **Dark mode** | Light/dark theme switching that follows the system preference by default and remembers your choice, including the native title bar theme |
 | **Internationalization** | App-wide Chinese/English switching with dictionaries fully decoupled from the UI |
 
-<img width="1920" height="1038" alt="image" src="https://github.com/user-attachments/assets/aed8468a-d9b5-4727-a828-a14b2c6701f1" />
+<img width="1914" height="1047" alt="image" src="https://github.com/user-attachments/assets/3c9b61a3-6574-4516-9088-420f91d522ae" />
 
 ## 🚀 Quick Start
 
