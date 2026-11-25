@@ -215,7 +215,7 @@ MDReader/
 │       │   ├── App.tsx
 │       │   └── index.html
 │       └── package.json
-└── Docs/
+└── docs/
     └── design.md
 ```
 
