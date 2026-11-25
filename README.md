@@ -15,6 +15,10 @@
   <img src="https://img.shields.io/badge/license-MIT-green?style=flat" alt="MIT License" />
 </p>
 
+<p align="center">
+  <b>简体中文</b> | <a href="./README.en.md">English</a>
+</p>
+
 </div>
 
 ---
@@ -42,6 +46,8 @@
 | **导入与导出** | 导入本地 `.md` 文件、将整个工作区导出为 ZIP、或将单个文件导出为 HTML |
 | **深色模式** | 亮 / 暗主题切换，默认跟随系统偏好并记住选择，同时同步原生标题栏主题 |
 | **国际化** | 全应用的中英文切换，词典与 UI 完全解耦 |
+
+<img width="1919" height="1046" alt="image" src="https://github.com/user-attachments/assets/1671cd26-fb15-4165-a502-d60fad9fa0b9" />
 
 ## 🚀 快速开始
 
