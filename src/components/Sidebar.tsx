@@ -5,7 +5,7 @@ import { FileTree } from './FileTree'
 import { useContextMenu } from './ContextMenu'
 import { tokens } from '../styles/tokens'
 import { useI18n } from '../i18n/useI18n'
-import { Sun, Moon, Tag, Archive, Search, FilePlus, FolderPlus, Download, Link, FileOutput, Hash, Pencil, Trash2, X } from 'lucide-react'
+import { Tag, Archive, Search, FilePlus, FolderPlus, Download, Link, FileOutput, Hash, Pencil, Trash2, X } from 'lucide-react'
 
 // ---- Styles ----
 
@@ -49,18 +49,13 @@ const badgeStyle: React.CSSProperties = {
   fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)',
 }
 
-interface SidebarProps {
-  isDark: boolean
-  onToggleDarkMode: () => void
-}
-
-export function Sidebar({ isDark, onToggleDarkMode }: SidebarProps) {
+export function Sidebar() {
   const {
     setViewMode, createNewFile, createNewFolder, importFile, addReference, tagIndex, archives,
     activeWorkspace, workspaceList,
     switchWorkspace, createWorkspace, deleteWorkspace, renameWorkspace, reorderWorkspaces,
   } = useApp()
-  const { t, toggleLang } = useI18n()
+  const { t } = useI18n()
   const sidebarRef = useRef<HTMLDivElement>(null)
   const [sidebarWidth, setSidebarWidth] = useState<number>(tokens.sidebarWidth)
   const [editingWs, setEditingWs] = useState<string | null>(null)
@@ -198,13 +193,6 @@ export function Sidebar({ isDark, onToggleDarkMode }: SidebarProps) {
           <button style={toolbarBtnStyle} onClick={() => setViewMode('search')} aria-label={t.sidebar.searchShortcut}>
             <Search size={18} strokeWidth={2} />
           </button>
-          <button style={toolbarBtnStyle} onClick={onToggleDarkMode} aria-label={t.sidebar.darkMode}>{isDark ? <Moon size={18} strokeWidth={2} /> : <Sun size={18} strokeWidth={2} />}</button>
-          <button
-            style={{ ...toolbarBtnStyle, fontFamily: 'inherit', fontSize: tokens.fontSize.xs, fontWeight: 600 }}
-            onClick={toggleLang}
-            title={t.language.title}
-            aria-label={t.language.title}
-          >{t.language.button}</button>
         </div>
 
         {/* Action bar */}

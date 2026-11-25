@@ -54,11 +54,11 @@ function AppInner() {
       <ErrorBoundary>
         <ContextMenuProvider>
           <AppLayout>
-            <Sidebar
+            <Sidebar />
+            <MainContent
               isDark={theme === 'dark'}
               onToggleDarkMode={toggle}
             />
-            <MainContent />
           </AppLayout>
         </ContextMenuProvider>
       </ErrorBoundary>

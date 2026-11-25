@@ -5,15 +5,27 @@ import { ArchiveView } from './ArchiveView'
 import { TagSearchView } from './TagSearchView'
 import { tokens } from '../styles/tokens'
 import { useI18n } from '../i18n/useI18n'
-import { Archive, FilePlus, FolderPlus, Search, Tag } from 'lucide-react'
+import { Archive, FilePlus, FolderPlus, Search, Tag, Sun, Moon } from 'lucide-react'
 
-export function MainContent() {
+const toolbarBtnStyle: React.CSSProperties = {
+  width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
+  borderRadius: 8, color: 'var(--color-toolbarIcon)', cursor: 'pointer',
+  transition: 'background 150ms ease, color 150ms ease',
+  background: 'none', border: 'none',
+}
+
+interface MainContentProps {
+  isDark: boolean
+  onToggleDarkMode: () => void
+}
+
+export function MainContent({ isDark, onToggleDarkMode }: MainContentProps) {
   const {
     viewMode, setViewMode,
     currentFilePath,
     createNewFile,
   } = useApp()
-  const { t } = useI18n()
+  const { t, toggleLang } = useI18n()
 
 
 
@@ -49,7 +61,16 @@ export function MainContent() {
             {currentFilePath} 
           </span>
         )}
+
         <span style={{ flex: 1 }} />
+
+        <button style={toolbarBtnStyle} onClick={onToggleDarkMode} aria-label={t.sidebar.darkMode}>{isDark ? <Moon size={18} strokeWidth={2} /> : <Sun size={18} strokeWidth={2} />}</button>
+        <button
+          style={{ ...toolbarBtnStyle, fontFamily: 'inherit', fontSize: tokens.fontSize.xs, fontWeight: 600 }}
+          onClick={toggleLang}
+          title={t.language.title}
+          aria-label={t.language.title}
+        >{t.language.button}</button>
       </div>
 
       {/* Content area — switches based on viewMode */}
