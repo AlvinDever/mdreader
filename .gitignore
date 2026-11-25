@@ -31,3 +31,8 @@ Docs
 *.njsproj
 *.sln
 *.sw?
+
+# codegraph 索引缓存
+codegraph.db
+codegraph.db-shm
+codegraph.db-wal
