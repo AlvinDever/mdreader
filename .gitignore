@@ -11,7 +11,10 @@ node_modules
 dist
 dist-ssr
 *.local
-Docs
+
+# 本地文档（不纳入版本控制）
+docs/
+Docs/
 
 # Build artifacts
 .tamagui
