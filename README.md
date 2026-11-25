@@ -47,7 +47,7 @@
 | **深色模式** | 亮 / 暗主题切换，默认跟随系统偏好并记住选择，同时同步原生标题栏主题 |
 | **国际化** | 全应用的中英文切换，词典与 UI 完全解耦 |
 
-<img width="1920" height="1038" alt="image" src="https://github.com/user-attachments/assets/aed8468a-d9b5-4727-a828-a14b2c6701f1" />
+<img width="1202" height="832" alt="image" src="https://github.com/user-attachments/assets/b5f95efd-7712-4539-a098-9044ffdca148" />
 
 ## 🚀 快速开始
 
