@@ -31,3 +31,21 @@ Docs
 *.njsproj
 *.sln
 *.sw?
+
+# codegraph 索引缓存
+codegraph.db
+codegraph.db-shm
+codegraph.db-wal
+
+# Claude 会话临时状态
+.superpowers
+
+# 运行时 PID 文件
+*.pid
+
+# 本地个人配置（可能包含敏感信息）
+.claude/settings.local.json
+
+# 临时 diff 文件
+rust_diff.txt
+ts_diff.txt
