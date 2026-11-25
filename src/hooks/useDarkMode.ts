@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from 'react'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 
 type Theme = 'light' | 'dark'
 
 /**
  * Dark mode hook — supports manual toggle and system preference.
- * Persists choice to localStorage.
+ * Persists choice to localStorage. Syncs native window title bar theme.
  */
 export function useDarkMode() {
   const [theme, setTheme] = useState<Theme>(() => {
@@ -17,6 +18,8 @@ export function useDarkMode() {
   useEffect(() => {
     localStorage.setItem('mdreader-theme', theme)
     document.documentElement.setAttribute('data-theme', theme)
+    // Sync native window title bar
+    getCurrentWindow().setTheme(theme).catch(() => { /* not in Tauri env */ })
   }, [theme])
 
   const toggle = useCallback(() => {

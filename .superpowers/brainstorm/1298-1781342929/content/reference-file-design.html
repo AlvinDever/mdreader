@@ -1,0 +1,182 @@
+<h2>引用文件功能 — UI 设计预览</h2>
+<p class="subtitle">文件树中的 5 种文件状态与编辑器工具栏变化</p>
+
+<div class="section">
+  <h3>1. 文件树中的视觉区分</h3>
+</div>
+
+<div class="mockup">
+  <div class="mockup-header">文件树 — 引用 vs 本地</div>
+  <div class="mockup-body">
+    <div style="font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 13px; color: #3A3A35; display: flex; flex-direction: column; gap: 2px;">
+
+      <!-- Normal local file -->
+      <div style="display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px;">
+        <span style="font-size: 12px;">📄</span>
+        <span>本地文件.md</span>
+        <span style="font-size: 10px; color: #AAA;">本地</span>
+      </div>
+
+      <!-- Referenced file (normal) -->
+      <div style="display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px; background: rgba(59, 130, 246, 0.08);">
+        <span style="font-size: 12px;">🔗</span>
+        <span style="border-bottom: 1.5px dotted rgba(59, 130, 246, 0.5);">引用文件.md</span>
+        <span style="font-size: 10px; color: #3B82F6;">引用</span>
+      </div>
+
+      <!-- Referenced file with update available -->
+      <div style="display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px; background: rgba(59, 130, 246, 0.08);">
+        <span style="font-size: 12px;">🔗</span>
+        <span style="border-bottom: 1.5px dotted rgba(59, 130, 246, 0.5);">引用文件.md</span>
+        <span style="width: 8px; height: 8px; border-radius: 50%; background: #EF4444;"></span>
+        <span style="font-size: 10px; color: #EF4444;">有更新</span>
+      </div>
+
+      <!-- Referenced file with missing source -->
+      <div style="display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px; background: rgba(239, 68, 68, 0.06);">
+        <span style="font-size: 12px;">⚠️</span>
+        <span style="text-decoration: line-through; color: #AAA; border-bottom: 1.5px dotted rgba(239, 68, 68, 0.4);">丢失引用.md</span>
+        <span style="font-size: 10px; color: #EF4444;">源缺失</span>
+      </div>
+
+      <!-- Converted back to local -->
+      <div style="display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px;">
+        <span style="font-size: 12px;">📄</span>
+        <span>已转本地.md</span>
+        <span style="font-size: 10px; color: #AAA;">本地</span>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<hr style="border: none; border-top: 1px solid var(--border); margin: 28px 0;">
+
+<div class="section">
+  <h3>2. 编辑器工具栏 — 引用文件专属 UI</h3>
+</div>
+
+<div class="mockup">
+  <div class="mockup-header">编辑器工具栏 · 引用文件</div>
+  <div class="mockup-body">
+
+    <!-- Row 1: Info bar -->
+    <div style="display: flex; align-items: center; gap: 10px; padding: 6px 16px; font-size: 12px; color: #8E8E88; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
+      <span style="background: rgba(59, 130, 246, 0.12); color: #3B82F6; padding: 2px 10px; border-radius: 10px; font-size: 11px; font-weight: 500;">
+        🔗 引用文件 · 只读
+      </span>
+      <span style="color: #AAA; font-size: 11px;">源: D:\Projects\docs\react-notes.md</span>
+    </div>
+
+    <!-- Row 2: Normal toolbar (read-only disabled state) -->
+    <div style="display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-top: 1px solid #E8E8E0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12px;">
+
+      <!-- Red dot for update -->
+      <span style="width: 8px; height: 8px; border-radius: 50%; background: #EF4444;"></span>
+      <span style="color: #EF4444;">源已更新</span>
+
+      <span style="flex: 1;"></span>
+
+      <!-- Readonly status -->
+      <span style="color: #999;">📝 只读模式</span>
+
+      <!-- Convert to local button -->
+      <button style="padding: 5px 16px; border-radius: 6px; border: none; background: #3B82F6; color: #FFF; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 500;">
+        转为本地文件
+      </button>
+
+      <!-- Delete still disabled -->
+      <button style="padding: 5px 12px; border-radius: 6px; border: none; background: #E8E8E0; color: #CCC; cursor: not-allowed; font-family: inherit; font-size: 12px;">
+        删除
+      </button>
+    </div>
+  </div>
+</div>
+
+<hr style="border: none; border-top: 1px solid var(--border); margin: 28px 0;">
+
+<div class="section">
+  <h3>3. 引用文件 · 源缺失状态</h3>
+</div>
+
+<div class="mockup">
+  <div class="mockup-header">编辑器工具栏 · 源文件丢失</div>
+  <div class="mockup-body">
+
+    <!-- Missing source toolbar -->
+    <div style="display: flex; align-items: center; gap: 10px; padding: 6px 16px; font-size: 12px; color: #8E8E88; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
+      <span style="background: rgba(239, 68, 68, 0.12); color: #EF4444; padding: 2px 10px; border-radius: 10px; font-size: 11px; font-weight: 500;">
+        ⚠️ 源文件不存在
+      </span>
+      <span style="color: #999; font-size: 11px;">D:\Deleted\old-doc.md</span>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-top: 1px solid #E8E8E0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12px;">
+      <span style="color: #999;">📝 只读模式</span>
+      <span style="flex: 1;"></span>
+      <button style="padding: 5px 16px; border-radius: 6px; border: none; background: #3B82F6; color: #FFF; cursor: pointer; font-family: inherit; font-size: 12px;">
+        转为本地文件
+      </button>
+      <button style="padding: 5px 12px; border-radius: 6px; border: 1px solid #EF4444; background: transparent; color: #EF4444; cursor: pointer; font-family: inherit; font-size: 12px;">
+        删除引用
+      </button>
+    </div>
+  </div>
+</div>
+
+<hr style="border: none; border-top: 1px solid var(--border); margin: 28px 0;">
+
+<div class="section">
+  <h3>4. Sidebar 工具栏新增 "添加引用" 按钮</h3>
+</div>
+
+<div class="mockup">
+  <div class="mockup-header">Sidebar 操作栏</div>
+  <div class="mockup-body">
+    <div style="display: flex; align-items: center; gap: 4px; padding: 8px 16px; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
+      <button style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: none; background: #F5F5F2; cursor: pointer; color: #555;" title="新建文件">📄<span style="font-size: 10px;">+</span></button>
+      <button style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: none; background: #F5F5F2; cursor: pointer; color: #555;" title="新建文件夹">📁<span style="font-size: 10px;">+</span></button>
+      <button style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: none; background: #F5F5F2; cursor: pointer; color: #555;" title="导入文件">📥</button>
+      <button style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: none; background: #F5F5F2; cursor: pointer; color: #555;" title="导出 ZIP">📦</button>
+      <div style="width: 1px; height: 20px; background: #E8E8E0; margin: 0 4px;"></div>
+      <button style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: none; background: #EBF1FB; cursor: pointer; color: #3B82F6; font-size: 14px;" title="添加引用文件">🔗</button>
+    </div>
+  </div>
+</div>
+
+<hr style="border: none; border-top: 1px solid var(--border); margin: 28px 0;">
+
+<div class="section">
+  <h3>5. 右键菜单 · 引用文件</h3>
+</div>
+
+<div class="mockup">
+  <div class="mockup-header">引用文件右键 · 不显示删除选项</div>
+  <div class="mockup-body">
+    <div style="font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12px; width: 180px; border: 1px solid #E8E8E0; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+      <div style="padding: 8px 16px; cursor: pointer; color: #3A3A35;">✏️ 重命名</div>  <!-- 引用文件不可重命名 -->
+      <div style="padding: 8px 16px; cursor: pointer; color: #3B82F6;">🔄 转为本地文件</div>
+      <div style="border-top: 1px solid #E8E8E0;"></div>
+      <div style="padding: 8px 16px; cursor: pointer; color: #EF4444;">🗑 删除引用</div>
+    </div>
+  </div>
+</div>
+
+<hr style="border: none; border-top: 1px solid var(--border); margin: 28px 0;">
+
+<div class="options">
+  <div class="option" data-choice="design-ok" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>设计 OK，继续实现</h3>
+      <p>视觉效果、工具栏布局、交互逻辑都符合预期</p>
+    </div>
+  </div>
+  <div class="option" data-choice="tweaks" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>需要调整</h3>
+      <p>功能方向对，但某些细节需要改动</p>
+    </div>
+  </div>
+</div>

@@ -11,6 +11,15 @@ node_modules
 dist
 dist-ssr
 *.local
+Docs
+
+# Build artifacts
+.tamagui
+*.zip
+*.tar.gz
+
+# Playwright MCP cache
+.playwright-mcp
 
 # Editor directories and files
 .vscode/*

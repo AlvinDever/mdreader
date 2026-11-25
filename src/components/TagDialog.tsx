@@ -1,16 +1,15 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { tokens } from '../styles/tokens'
+import { useI18n } from '../i18n/useI18n'
+import { Tag, X } from 'lucide-react'
 
 export function TagDialog({ onClose }: { onClose: () => void }) {
   const { currentFileName, addTagToCurrentFile, removeTagFromCurrentFile, currentFileTags } = useApp()
+  const { t } = useI18n()
   const [input, setInput] = useState('')
   const [localTags, setLocalTags] = useState<string[]>([...currentFileTags])
   const [tagToDelete, setTagToDelete] = useState<number | null>(null)
-
-  useEffect(() => {
-    setLocalTags([...currentFileTags])
-  }, [currentFileTags])
 
   const addTag = (tag: string) => {
     const trimmed = tag.trim()
@@ -61,15 +60,13 @@ export function TagDialog({ onClose }: { onClose: () => void }) {
             padding: '16px 20px', fontWeight: 600, fontSize: tokens.fontSize.base,
             borderBottom: '1px solid var(--color-border)',
           }}>
-            <span>🏷 [{currentFileName?.replace('.md', '')}] - 标签管理</span>
+            <span><Tag size={18} strokeWidth={2} /> [{currentFileName?.replace('.md', '')}] - {t.tagDialog.title}</span>
             <button onClick={onClose} style={{
               width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
               borderRadius: 8, cursor: 'pointer', background: 'none', border: 'none',
               color: 'var(--color-textSecondary)',
             }}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="18" height="18">
-                <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
+              <X size={18} strokeWidth={2} />
             </button>
           </div>
 
@@ -87,7 +84,7 @@ export function TagDialog({ onClose }: { onClose: () => void }) {
                   <span onClick={() => setTagToDelete(i)} style={{
                     width: 14, height: 14, display: 'flex', alignItems: 'center', justifyContent: 'center',
                     borderRadius: tokens.radius.full, cursor: 'pointer', opacity: 0.6,
-                  }}>×</span>
+                  }}><X size={12} strokeWidth={2} /></span>
                 </span>
               ))}
             </div>
@@ -96,7 +93,7 @@ export function TagDialog({ onClose }: { onClose: () => void }) {
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="输入标签，空格自动分割..."
+              placeholder={t.tagDialog.placeholder}
               style={{
                 width: '100%', padding: '8px 0', fontSize: tokens.fontSize.sm,
                 color: 'var(--color-textPrimary)', background: 'transparent',
@@ -114,12 +111,12 @@ export function TagDialog({ onClose }: { onClose: () => void }) {
               padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm,
               fontWeight: 500, cursor: 'pointer', background: 'transparent',
               color: 'var(--color-textSecondary)', border: 'none', fontFamily: 'inherit',
-            }}>取消</button>
+            }}>{t.common.cancel}</button>
             <button onClick={() => { addTag(input); onClose() }} style={{
               padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm,
               fontWeight: 500, cursor: 'pointer', background: 'var(--color-accent)', color: '#FFF',
               border: 'none', fontFamily: 'inherit',
-            }}>确定</button>
+            }}>{t.common.confirm}</button>
           </div>
         </div>
       </div>
@@ -138,13 +135,13 @@ export function TagDialog({ onClose }: { onClose: () => void }) {
               borderRadius: tokens.radius.lg, background: 'var(--color-contentBg)',
               color: 'var(--color-danger)', fontWeight: 600, cursor: 'pointer',
               border: 'none', fontFamily: 'inherit',
-            }}>移除该标签</button>
+            }}>{t.tagDialog.removeTag}</button>
             <button onClick={() => setTagToDelete(null)} style={{
               padding: 16, textAlign: 'center', fontSize: tokens.fontSize.lg,
               borderRadius: tokens.radius.lg, background: 'var(--color-contentBg)',
               color: 'var(--color-accent)', cursor: 'pointer',
               border: 'none', fontFamily: 'inherit',
-            }}>取消</button>
+            }}>{t.common.cancel}</button>
           </div>
         </div>
       )}

@@ -1,20 +1,10 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
-fn files_dir(_app: &tauri::AppHandle) -> PathBuf {
-    let home = dirs_next().unwrap_or_else(|| PathBuf::from("."));
-    home.join(".mdreader").join("files")
-}
+use super::workspace;
 
-fn dirs_next() -> Option<PathBuf> {
-    #[cfg(target_os = "windows")]
-    {
-        std::env::var("USERPROFILE").ok().map(PathBuf::from)
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        std::env::var("HOME").ok().map(PathBuf::from)
-    }
+fn files_dir(app: &tauri::AppHandle) -> PathBuf {
+    workspace::files_dir(app)
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -69,10 +59,15 @@ pub fn build_search_index(app: tauri::AppHandle) -> Result<Vec<SearchIndexEntry>
                     .to_string();
 
                 // Read up to MAX_CONTENT_PREVIEW bytes for indexing
+                // Must truncate at a UTF-8 char boundary to avoid panics
                 let content_preview = fs::read_to_string(path)
                     .map(|s| {
                         if s.len() > MAX_CONTENT_PREVIEW {
-                            s[..MAX_CONTENT_PREVIEW].to_string()
+                            let truncated = &s.as_bytes()[..MAX_CONTENT_PREVIEW];
+                            let valid_end = std::str::from_utf8(truncated)
+                                .map(|_| MAX_CONTENT_PREVIEW)
+                                .unwrap_or_else(|e| e.valid_up_to());
+                            s[..valid_end].to_string()
                         } else {
                             s
                         }

@@ -4,15 +4,21 @@ import config from '../tamagui.config'
 import { useDarkMode } from './hooks/useDarkMode'
 import { AppProvider, useApp } from './context/AppContext'
 import { AppLayout } from './components/AppLayout'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { ContextMenuProvider } from './components/ContextMenu'
 import { Sidebar } from './components/Sidebar'
 import { MainContent } from './components/MainContent'
 import { tokens } from './styles/tokens'
+import { useI18n } from './i18n/useI18n'
 
 function AppInner() {
   const { theme, toggle } = useDarkMode()
   const app = useApp()
+  const { t } = useI18n()
   const appRef = useRef(app)
-  appRef.current = app
+  useEffect(() => {
+    appRef.current = app
+  })
 
   // Global keyboard shortcuts
   useEffect(() => {
@@ -39,19 +45,23 @@ function AppInner() {
   }, [toggle])
 
   const {
-    showNewFolderDialog, newFolderName, setNewFolderName,
+    showNewFolderDialog, newFolderName, newFolderParentPath, setNewFolderName,
     confirmCreateFolder, cancelCreateFolder,
   } = app
 
   return (
     <TamaguiProvider config={config} defaultTheme={theme}>
-      <AppLayout>
-        <Sidebar
-          isDark={theme === 'dark'}
-          onToggleDarkMode={toggle}
-        />
-        <MainContent />
-      </AppLayout>
+      <ErrorBoundary>
+        <ContextMenuProvider>
+          <AppLayout>
+            <Sidebar />
+            <MainContent
+              isDark={theme === 'dark'}
+              onToggleDarkMode={toggle}
+            />
+          </AppLayout>
+        </ContextMenuProvider>
+      </ErrorBoundary>
 
       {/* New folder dialog */}
       {showNewFolderDialog && (
@@ -64,9 +74,12 @@ function AppInner() {
             boxShadow: '0 16px 40px var(--color-shadow)',
             padding: 24, minWidth: 300, maxWidth: 400,
           }}>
-            <h3 style={{ margin: '0 0 16px', fontSize: tokens.fontSize.lg, fontWeight: 600, color: 'var(--color-textPrimary)', textAlign: 'center' }}>
-              MDReader提示
+            <h3 style={{ margin: '0 0 4px', fontSize: tokens.fontSize.lg, fontWeight: 600, color: 'var(--color-textPrimary)', textAlign: 'center' }}>
+              {t.app.dialogTitle}
             </h3>
+            <p style={{ margin: '0 0 16px', fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)', textAlign: 'center' }}>
+              {t.app.location}: {newFolderParentPath ? newFolderParentPath : '/'}
+            </p>
             <input
               autoFocus
               value={newFolderName}
@@ -75,7 +88,7 @@ function AppInner() {
                 if (e.key === 'Enter') { e.preventDefault(); confirmCreateFolder() }
                 else if (e.key === 'Escape') { e.preventDefault(); cancelCreateFolder() }
               }}
-              placeholder="输入文件夹名称"
+              placeholder={t.app.folderNamePlaceholder}
               style={{
                 width: '100%', padding: '10px 12px', fontSize: tokens.fontSize.sm,
                 color: 'var(--color-textPrimary)', background: 'var(--color-contentSurface)',
@@ -88,12 +101,12 @@ function AppInner() {
                 padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm,
                 fontWeight: 500, cursor: 'pointer', background: 'transparent',
                 color: 'var(--color-textSecondary)', border: 'none', fontFamily: 'inherit',
-              }}>取消</button>
+              }}>{t.common.cancel}</button>
               <button onClick={confirmCreateFolder} style={{
                 padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm,
                 fontWeight: 600, cursor: 'pointer', background: 'var(--color-accent)',
                 color: '#FFF', border: 'none', fontFamily: 'inherit',
-              }}>确定</button>
+              }}>{t.common.confirm}</button>
             </div>
           </div>
         </div>

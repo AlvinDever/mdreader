@@ -38,7 +38,8 @@ style.textContent = `
     font-size: inherit;
   }
   svg {
-    display: block;
+    display: inline-block;
+    vertical-align: middle;
   }
 
   /* ---- Design Tokens: Light Mode (default) ---- */
@@ -53,13 +54,13 @@ style.textContent = `
     --color-textPrimary: #1A1A18;
     --color-textSecondary: #8E8E88;
     --color-textTertiary: #B0B0AA;
-    --color-accent: #3B82F6;
-    --color-accentLight: #DBEAFE;
-    --color-highlight: #FEF08A;
-    --color-highlightText: #DC2626;
+    --color-accent: #EA580C;
+    --color-accentLight: #FFF7ED;
+    --color-highlight: #FEF3C7;
+    --color-highlightText: #D97706;
     --color-danger: #EF4444;
     --color-success: #22C55E;
-    --color-toolbarIcon: #6B6B65;
+    --color-toolbarIcon: #D97706;
     --color-shadow: rgba(0, 0, 0, 0.06);
     --color-overlay: rgba(0, 0, 0, 0.3);
     --color-tagBg: #F0F0ED;
@@ -77,11 +78,11 @@ style.textContent = `
     --color-textPrimary: #EDEDEA;
     --color-textSecondary: #9A9A94;
     --color-textTertiary: #6A6A64;
-    --color-accent: #60A5FA;
-    --color-accentLight: #1E3A5F;
-    --color-highlight: #854D0E;
-    --color-highlightText: #FCA5A5;
-    --color-toolbarIcon: #999993;
+    --color-accent: #FB923C;
+    --color-accentLight: #431407;
+    --color-highlight: #78350F;
+    --color-highlightText: #FBBF24;
+    --color-toolbarIcon: #FBBF24;
     --color-shadow: rgba(0, 0, 0, 0.3);
     --color-overlay: rgba(0, 0, 0, 0.55);
     --color-tagBg: #383836;

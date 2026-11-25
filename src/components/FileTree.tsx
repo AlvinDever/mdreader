@@ -1,30 +1,10 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import type { TreeNode } from '../core/models'
 import { useApp } from '../context/AppContext'
+import { useContextMenu } from './ContextMenu'
 import { tokens } from '../styles/tokens'
-
-// ---- SVG Icons ----
-
-const ChevronRight = ({ collapsed }: { collapsed: boolean }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="14" height="14"
-    style={{ transform: collapsed ? 'rotate(-90deg)' : 'rotate(0deg)', transition: 'transform 150ms ease', flexShrink: 0, color: 'var(--color-textTertiary)' }}>
-    <polyline points="6 9 12 15 18 9" />
-  </svg>
-)
-
-const FolderIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" style={{ color: '#F59E0B', flexShrink: 0 }}>
-    <path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
-  </svg>
-)
-
-const FileIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16"
-    style={{ color: 'var(--color-accent)', flexShrink: 0 }}>
-    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-    <polyline points="14 2 14 8 20 8" />
-  </svg>
-)
+import { useI18n } from '../i18n/useI18n'
+import { ChevronRight as ChevronRightIcon, Folder, File, Link as LinkIcon, TriangleAlert, FolderOpen, Trash2, Pencil } from 'lucide-react'
 
 // ---- Styles ----
 
@@ -47,30 +27,27 @@ const treeChildrenStyle: React.CSSProperties = {
 
 // ---- Context Menu ----
 
-interface ContextMenuState {
-  x: number
-  y: number
-  path: string
-  isDir: boolean
-  fileCount: number
-}
-
 // ---- Tree Node Props ----
 
 interface TreeNodeItemProps {
   node: TreeNode
   depth: number
   activePath: string | null
-  dragSource: React.MutableRefObject<string | null>
+  onFileClick: (path: string, name: string) => void
+  onDirClick: (path: string) => void
+  onContextMenu?: (e: React.MouseEvent, node: TreeNode, isDir: boolean) => void
   dropTarget: string | null
-  setDropTarget: (path: string | null) => void
-  onFileDrop: (sourcePath: string, targetDir: string) => void
+  editingFolder: string | null
+  editingFolderName: string
+  onEditingFolderNameChange: (name: string) => void
+  onCommitFolderRename: () => void
+  onCancelFolderRename: () => void
 }
 
 // ---- Tree Node Component ----
 
-function TreeNodeItem({ node, depth, activePath, dragSource, dropTarget, setDropTarget, onFileDrop }: TreeNodeItemProps) {
-  const { openFile, currentFolder, setCurrentFolder } = useApp()
+function TreeNodeItem({ node, depth, activePath, dropTarget, onFileClick, onDirClick, onContextMenu, editingFolder, editingFolderName, onEditingFolderNameChange, onCommitFolderRename, onCancelFolderRename }: TreeNodeItemProps) {
+  const { currentFolder } = useApp()
   const hasChildren = node.children && node.children.length > 0
   const isDir = node.is_dir || hasChildren
 
@@ -83,41 +60,6 @@ function TreeNodeItem({ node, depth, activePath, dragSource, dropTarget, setDrop
   const isDropTarget = dropTarget === node.path
 
   const paddingLeft = 16 + depth * 20
-
-  // ---- Mouse-based drag handlers ----
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (!isDir) {
-      // Start dragging a file — record source path
-      dragSource.current = node.path
-    }
-  }
-
-  const handleMouseEnter = (e: React.MouseEvent) => {
-    if (isDir && dragSource.current && dragSource.current !== node.path) {
-      // Don't allow dropping into self or child (would create cycle)
-      if (!dragSource.current.startsWith(node.path + '/')) {
-        setDropTarget(node.path)
-      }
-    }
-  }
-
-  const handleMouseUp = (e: React.MouseEvent) => {
-    if (isDir && dragSource.current && dropTarget === node.path) {
-      const source = dragSource.current
-      dragSource.current = null
-      setDropTarget(null)
-      if (source && source !== node.path) {
-        onFileDrop(source, node.path)
-      }
-      return
-    }
-    // If we're on a non-drop-target, cancel drag
-    if (dragSource.current && !isDir) {
-      dragSource.current = null
-      setDropTarget(null)
-    }
-  }
 
   // ---- Background colors ----
 
@@ -132,15 +74,26 @@ function TreeNodeItem({ node, depth, activePath, dragSource, dropTarget, setDrop
     bgColor = 'transparent'
   }
 
-  const hoverBg = isActive
-    ? 'var(--color-sidebarActive)'
-    : isFolderActive
-      ? 'var(--color-accentLight)'
-      : 'var(--color-sidebarHover)'
+  // Reference file visual styling
+  const isReferenced = node.is_referenced ?? false
+  const isReferencedUpdated = node.is_referenced_updated ?? false
+  const isReferencedMissing = node.is_referenced_missing ?? false
+
+  // Override background for referenced files
+  if (isReferenced && !isActive && !isFolderActive && !isDropTarget) {
+    if (isReferencedMissing) {
+      bgColor = 'rgba(239, 68, 68, 0.06)'
+    } else {
+      bgColor = 'rgba(59, 130, 246, 0.08)'
+    }
+  }
 
   return (
     <>
       <div
+        data-path={node.path}
+        data-is-dir={isDir ? 'true' : 'false'}
+        data-is-referenced={node.is_referenced ? 'true' : 'false'}
         style={{
           ...treeItemStyle,
           paddingLeft,
@@ -149,40 +102,59 @@ function TreeNodeItem({ node, depth, activePath, dragSource, dropTarget, setDrop
           outlineOffset: -2,
         }}
         onClick={() => {
-          // Don't handle click if we just finished a drag
-          if (dragSource.current) return
           if (isDir) {
-            setCurrentFolder(node.path)
+            onDirClick(node.path)
             setExpanded(!expanded)
           } else {
-            openFile(node.path, node.name)
+            onFileClick(node.path, node.name)
           }
         }}
         onContextMenu={e => {
-          if (isDir) {
-            e.preventDefault()
-            window.dispatchEvent(new CustomEvent('filetree-contextmenu', {
-              detail: { x: e.clientX, y: e.clientY, path: node.path, isDir: true, fileCount: node.file_count ?? 0 }
-            }))
-          }
-        }}
-        onMouseDown={handleMouseDown}
-        onMouseEnter={handleMouseEnter}
-        onMouseUp={handleMouseUp}
-        onMouseMove={e => {
-          // Check if drag was cancelled (mouse up outside tree)
-          if (dragSource.current && !e.buttons) {
-            dragSource.current = null
-            setDropTarget(null)
-          }
+          e.preventDefault()
+          onContextMenu?.(e, node, isDir)
         }}
       >
-        {isDir && <ChevronRight collapsed={!expanded} />}
+        {isDir && <ChevronRightIcon size={14} strokeWidth={2.5} style={{ transform: expanded ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 150ms ease', flexShrink: 0, color: 'var(--color-textTertiary)' }} />}
         {!isDir && <span style={{ width: 14, flexShrink: 0 }} />}
-        {node.is_dir ? <FolderIcon /> : <FileIcon />}
-        <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
-          {node.name}
-        </span>
+        {node.is_dir ? <Folder size={16} fill="#F59E0B" stroke="none" style={{ flexShrink: 0 }} /> : (isReferenced ? (
+          <span style={{ fontSize: 14, flexShrink: 0, display: 'flex', alignItems: 'center' }}>{isReferencedMissing ? <TriangleAlert size={14} strokeWidth={2} color="#EF4444" /> : <LinkIcon size={14} strokeWidth={2} />}</span>
+        ) : (
+          <File size={16} strokeWidth={2} style={{ color: 'var(--color-accent)', flexShrink: 0 }} />
+        ))}
+        {isDir && node.path === editingFolder ? (
+          <input
+            value={editingFolderName}
+            onChange={e => onEditingFolderNameChange(e.target.value)}
+            onBlur={onCommitFolderRename}
+            onKeyDown={e => {
+              if (e.key === 'Enter') onCommitFolderRename()
+              else if (e.key === 'Escape') onCancelFolderRename()
+            }}
+            autoFocus
+            style={{
+              flex: 1, minWidth: 0,
+              fontSize: tokens.fontSize.sm, fontFamily: 'inherit',
+              color: 'var(--color-textPrimary)', background: 'var(--color-contentSurface)',
+              border: '1px solid var(--color-accent)', borderRadius: 4,
+              padding: '2px 6px', outline: 'none',
+            }}
+            onClick={e => e.stopPropagation()}
+          />
+        ) : (
+          <span style={{
+            flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0,
+            textDecoration: isReferencedMissing ? 'line-through' : 'none',
+            borderBottom: isReferenced ? '1.5px dotted rgba(59, 130, 246, 0.5)' : 'none',
+          }}>
+            {node.name}
+          </span>
+        )}
+        {isReferencedUpdated && (
+          <span style={{
+            width: 8, height: 8, borderRadius: '50%',
+            backgroundColor: '#EF4444', flexShrink: 0,
+          }} />
+        )}
         {node.file_count !== undefined && node.file_count > 0 && (
           <span style={{ fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)', flexShrink: 0 }}>
             {node.file_count}
@@ -197,10 +169,15 @@ function TreeNodeItem({ node, depth, activePath, dragSource, dropTarget, setDrop
               node={child}
               depth={depth + 1}
               activePath={activePath}
-              dragSource={dragSource}
               dropTarget={dropTarget}
-              setDropTarget={setDropTarget}
-              onFileDrop={onFileDrop}
+              onFileClick={onFileClick}
+              onDirClick={onDirClick}
+              onContextMenu={onContextMenu}
+              editingFolder={editingFolder}
+              editingFolderName={editingFolderName}
+              onEditingFolderNameChange={onEditingFolderNameChange}
+              onCommitFolderRename={onCommitFolderRename}
+              onCancelFolderRename={onCancelFolderRename}
             />
           ))}
         </div>
@@ -212,98 +189,252 @@ function TreeNodeItem({ node, depth, activePath, dragSource, dropTarget, setDrop
 // ---- Main Component ----
 
 export function FileTree() {
-  const { fileTree, currentFilePath, isLoading, deletePath, moveFile } = useApp()
-  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
+  const { fileTree, currentFilePath, isLoading, deletePath, renamePath, renameFolderPath, moveFile, convertToLocal, deleteReference, createNewFile, createNewFolder } = useApp()
+  const { openFile, setCurrentFolder } = useApp()
+  const { show: showContextMenu } = useContextMenu()
+  const { t } = useI18n()
 
-  // Mouse-based drag state (shared across all tree nodes)
-  const dragSource = useRef<string | null>(null)
-  const [dropTarget, setDropTarget] = useState<string | null>(null)
-  const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null)
+  // ---- Drag state (centralized) ----
+  const dragSourceRef = useRef<string | null>(null)       // ref for event handlers (never read during render)
+  const [dragSourcePath, setDragSourcePath] = useState<string | null>(null)  // for rendering
+  const dropTargetRef = useRef<string | null>(null)        // ref for event handlers
+  const [dropTarget, setDropTarget] = useState<string | null>(null)  // for visual highlight
+  const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null)  // for ghost position
+  const rootRef = useRef<HTMLDivElement>(null)
 
-  // Listen for context menu events from TreeNodeItem
+  // ---- Callbacks passed to TreeNodeItem ----
+  const handleFileClick = useCallback((path: string, name: string) => {
+    // Don't open if we just finished a drag
+    if (dragSourceRef.current) return
+    openFile(path, name)
+  }, [openFile])
+
+  const handleDirClick = useCallback((path: string) => {
+    if (dragSourceRef.current) return
+    setCurrentFolder(path)
+  }, [setCurrentFolder])
+
+  // ---- Centralized drag: mousedown starts it, mousemove finds target, mouseup commits ----
   useEffect(() => {
-    const handler = (e: Event) => {
-      const detail = (e as CustomEvent).detail as ContextMenuState
-      setContextMenu(detail)
+    const root = rootRef.current
+    if (!root) return
+
+    // mousedown: start dragging a file (left button only)
+    const handleMouseDown = (e: MouseEvent) => {
+      if (e.button !== 0) return
+      const el = (e.target as HTMLElement).closest('[data-path]') as HTMLElement | null
+      if (!el) return
+      const path = el.getAttribute('data-path')
+      const isDir = el.getAttribute('data-is-dir') === 'true'
+      if (!path || isDir) return
+      dragSourceRef.current = path
+      setDragSourcePath(path)
+      setDragPos({ x: e.clientX, y: e.clientY })
     }
-    window.addEventListener('filetree-contextmenu', handler)
-    return () => window.removeEventListener('filetree-contextmenu', handler)
-  }, [])
 
-  // Global mouse tracking during drag + cleanup on mouseup
-  useEffect(() => {
-    const handleGlobalMouseMove = (e: MouseEvent) => {
-      if (dragSource.current) {
-        setDragPos({ x: e.clientX, y: e.clientY })
+    // mousemove: update ghost position AND find target directory under cursor
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!dragSourceRef.current) return
+      setDragPos({ x: e.clientX, y: e.clientY })
+
+      // Find the deepest element under the cursor, then walk up to find a directory
+      const el = document.elementFromPoint(e.clientX, e.clientY)
+      if (!el) return
+
+      const dirEl = (el as HTMLElement).closest('[data-is-dir="true"]') as HTMLElement | null
+      if (dirEl) {
+        const dirPath = dirEl.getAttribute('data-path')
+        if (dirPath && dirPath !== dragSourceRef.current &&
+            !dragSourceRef.current.startsWith(dirPath + '/')) {
+          dropTargetRef.current = dirPath
+          setDropTarget(dirPath)
+          return
+        }
+      }
+
+      // Check if over the root drop zone
+      const rootZone = (el as HTMLElement).closest('[data-root-drop]') as HTMLElement | null
+      if (rootZone) {
+        dropTargetRef.current = '__root__'
+        setDropTarget('__root__')
+        return
+      }
+
+      // Not over any valid drop target
+      dropTargetRef.current = null
+      setDropTarget(null)
+    }
+
+    // mouseup: commit drop if over a valid target
+    const handleMouseUp = () => {
+      const source = dragSourceRef.current
+      const target = dropTargetRef.current
+      dragSourceRef.current = null
+      setDragSourcePath(null)
+      dropTargetRef.current = null
+      setDropTarget(null)
+      setDragPos(null)
+
+      if (!source || !target) return
+
+      if (target === '__root__') {
+        // Drop to root
+        if (source.includes('/')) {
+          moveFile(source, '').catch(e => console.error('Drop to root failed:', e))
+        }
+      } else if (source !== target) {
+        // Drop into a directory
+        moveFile(source, target).catch(e => console.error('Drop to folder failed:', e))
       }
     }
-    const handleGlobalMouseUp = () => {
-      if (dragSource.current) {
-        dragSource.current = null
-        setDropTarget(null)
-        setDragPos(null)
-      }
-    }
-    document.addEventListener('mousemove', handleGlobalMouseMove)
-    document.addEventListener('mouseup', handleGlobalMouseUp)
+
+    root.addEventListener('mousedown', handleMouseDown)
+    document.addEventListener('mousemove', handleMouseMove)
+    document.addEventListener('mouseup', handleMouseUp)
+
     return () => {
-      document.removeEventListener('mousemove', handleGlobalMouseMove)
-      document.removeEventListener('mouseup', handleGlobalMouseUp)
+      root.removeEventListener('mousedown', handleMouseDown)
+      document.removeEventListener('mousemove', handleMouseMove)
+      document.removeEventListener('mouseup', handleMouseUp)
     }
-  }, [])
-
-  const handleFileDrop = useCallback(async (sourcePath: string, targetDir: string) => {
-    await moveFile(sourcePath, targetDir)
   }, [moveFile])
 
-  const [confirmDeletePath, setConfirmDeletePath] = useState<{ path: string; name: string } | null>(null)
+  const [confirmDeletePath, setConfirmDeletePath] = useState<{ path: string; name: string; isDir: boolean; isReference?: boolean } | null>(null)
+
+  const [editingFolder, setEditingFolder] = useState<string | null>(null)
+  const [editingFolderName, setEditingFolderName] = useState('')
+
+  // ---- Context menu handler — constructs items for the unified menu ----
+  const handleContextMenu = useCallback((e: React.MouseEvent, node: TreeNode, isDir: boolean) => {
+    if (isDir) {
+      const name = node.path.split('/').pop() || node.path
+      showContextMenu([
+        { label: t.fileTree.newFile, action: () => createNewFile(node.path) },
+        { label: t.fileTree.newFolder, action: () => createNewFolder(node.path) },
+        {
+          label: t.common.rename,
+          icon: <Pencil size={14} strokeWidth={2} />,
+          action: () => { setEditingFolder(node.path); setEditingFolderName(name) },
+        },
+        {
+          label: t.fileTree.deleteFolder,
+          icon: <Trash2 size={14} strokeWidth={2} />,
+          danger: true,
+          action: () => {
+            const fileCount = node.file_count ?? 0
+            if (fileCount > 0) {
+              alert(t.fileTree.folderNotEmpty(name, fileCount))
+            } else {
+              setConfirmDeletePath({ path: node.path, name, isDir: true })
+            }
+          },
+        },
+      ], e.clientX, e.clientY)
+    } else if (node.is_referenced) {
+      const name = node.path.split('/').pop() || node.path
+      showContextMenu([
+        { label: t.fileTree.convertToLocal, action: () => convertToLocal(node.path) },
+        {
+          label: t.fileTree.deleteReferenceLink,
+          icon: <Trash2 size={14} strokeWidth={2} />,
+          danger: true,
+          action: () => setConfirmDeletePath({ path: node.path, name, isDir: false, isReference: true }),
+        },
+      ], e.clientX, e.clientY)
+    } else {
+      // Regular file
+      const name = node.path.split('/').pop() || node.path
+      const nameWithoutExt = name.endsWith('.md') ? name.slice(0, -3) : name
+      showContextMenu([
+        {
+          label: t.common.rename,
+          icon: <Pencil size={14} strokeWidth={2} />,
+          action: () => {
+            const newName = window.prompt(t.fileTree.promptNewName, nameWithoutExt)
+            if (newName && newName !== nameWithoutExt) {
+              renamePath(node.path, newName)
+            }
+          },
+        },
+        {
+          label: t.common.delete,
+          icon: <Trash2 size={14} strokeWidth={2} />,
+          danger: true,
+          action: () => setConfirmDeletePath({ path: node.path, name, isDir: false }),
+        },
+      ], e.clientX, e.clientY)
+    }
+  }, [showContextMenu, createNewFile, createNewFolder, setEditingFolder, setEditingFolderName, convertToLocal, renamePath, setConfirmDeletePath, t])
+
+  const commitFolderRename = useCallback(() => {
+    if (!editingFolder) return
+    const newName = editingFolderName.trim()
+    setEditingFolder(null)
+    if (newName && newName !== editingFolder.split('/').pop()) {
+      renameFolderPath(editingFolder, newName)
+    }
+  }, [editingFolder, editingFolderName, renameFolderPath])
+  const cancelFolderRename = useCallback(() => {
+    setEditingFolder(null)
+  }, [])
 
   const handleConfirmDelete = useCallback(async () => {
     if (!confirmDeletePath) return
-    const { path } = confirmDeletePath
+    const { path, isReference } = confirmDeletePath
     setConfirmDeletePath(null)
-    await deletePath(path)
-  }, [confirmDeletePath, deletePath])
+    if (isReference) {
+      await deleteReference(path)
+    } else {
+      await deletePath(path)
+    }
+  }, [confirmDeletePath, deletePath, deleteReference])
 
-  if (isLoading) {
-    return (
-      <div style={{ padding: 32, textAlign: 'center', fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)' }}>
-        加载中...
-      </div>
-    )
-  }
-
-  if (fileTree.length === 0) {
-    return (
-      <div style={{ padding: 32, textAlign: 'center', fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)' }}>
-        暂无文件
-        <br />
-        <span style={{ fontSize: 11 }}>点击 + 新建第一个 Markdown 文件</span>
-      </div>
-    )
-  }
-
-  const isDragging = dragSource.current !== null
+  const isDragging = dragPos !== null && dragSourcePath !== null
 
   return (
     <div
-      style={{ flex: 1, minHeight: '100%' }}
-      onMouseUp={() => {
-        // Drop on root (empty space) — only if no folder is the current drop target
-        if (dragSource.current && !dropTarget) {
-          const source = dragSource.current
-          dragSource.current = null
-          setDropTarget(null)
-          // Don't move if file is already at root
-          if (source && source.includes('/')) {
-            handleFileDrop(source, '')
-          }
+      ref={rootRef}
+      style={{ flex: 1, minHeight: '100%', position: 'relative' }}
+      onClick={e => {
+        if (e.target === e.currentTarget) {
+          setCurrentFolder('')
         }
       }}
     >
-      {/* Root drop zone — visible when dragging a file from a subfolder */}
-      {isDragging && dragSource.current?.includes('/') && (
+      {isLoading ? (
+        <div style={{ padding: 32, textAlign: 'center', fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)' }}>
+          {t.common.loading}
+        </div>
+      ) : fileTree.length === 0 ? (
+        <div style={{ padding: 32, textAlign: 'center', fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)' }}>
+          {t.fileTree.empty}
+          <br />
+          <span style={{ fontSize: 11 }}>{t.fileTree.emptyHint}</span>
+        </div>
+      ) : (
+      <>
+      {fileTree.map((node, i) => (
+        <TreeNodeItem
+          key={node.path || i}
+          node={node}
+          depth={0}
+          activePath={currentFilePath}
+          dropTarget={dropTarget}
+          onFileClick={handleFileClick}
+          onDirClick={handleDirClick}
+          onContextMenu={handleContextMenu}
+          editingFolder={editingFolder}
+          editingFolderName={editingFolderName}
+          onEditingFolderNameChange={setEditingFolderName}
+          onCommitFolderRename={commitFolderRename}
+          onCancelFolderRename={cancelFolderRename}
+        />
+      ))}
+
+      {/* Root drop zone — at bottom of tree, visible when dragging from a subfolder */}
+      {isDragging && dragSourcePath?.includes('/') && (
         <div
+          data-root-drop="true"
           style={{
             ...treeItemStyle,
             paddingLeft: 16,
@@ -313,50 +444,21 @@ export function FileTree() {
             margin: '2px 8px',
             borderRadius: tokens.radius.sm,
           }}
-          onMouseEnter={() => {
-            if (dragSource.current && !dragSource.current.includes('/')) return // already at root
-            setDropTarget('__root__')
-          }}
-          onMouseUp={() => {
-            if (dragSource.current && dropTarget === '__root__') {
-              const source = dragSource.current
-              dragSource.current = null
-              setDropTarget(null)
-              if (source && source.includes('/')) {
-                handleFileDrop(source, '')
-              }
-            }
-          }}
         >
-          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" style={{ color: '#F59E0B', flexShrink: 0 }}>
-            <path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
-          </svg>
+          <FolderOpen size={16} fill="#F59E0B" style={{ flexShrink: 0 }} />
           <span style={{ flex: 1, fontSize: tokens.fontSize.xs, color: 'var(--color-textTertiary)' }}>
-            拖到此处移至根目录
+            {t.fileTree.dropToRoot}
           </span>
         </div>
       )}
 
-      {fileTree.map((node, i) => (
-        <TreeNodeItem
-          key={node.path || i}
-          node={node}
-          depth={0}
-          activePath={currentFilePath}
-          dragSource={dragSource}
-          dropTarget={dropTarget}
-          setDropTarget={setDropTarget}
-          onFileDrop={handleFileDrop}
-        />
-      ))}
-
       {/* Drag ghost — semi-transparent file follows cursor */}
-      {dragSource.current && dragPos && (
+      {isDragging && (
         <div
           style={{
             position: 'fixed',
-            left: dragPos.x + 12,
-            top: dragPos.y + 12,
+            left: (dragPos?.x ?? 0) + 12,
+            top: (dragPos?.y ?? 0) + 12,
             zIndex: 500,
             pointerEvents: 'none',
             display: 'flex', alignItems: 'center', gap: 6,
@@ -371,64 +473,12 @@ export function FileTree() {
             whiteSpace: 'nowrap',
           }}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14"
-            style={{ color: 'var(--color-accent)', flexShrink: 0 }}>
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-          </svg>
-          <span>{dragSource.current.split('/').pop()?.replace('.md', '') || dragSource.current}</span>
+          <File size={14} strokeWidth={2} style={{ color: 'var(--color-accent)', flexShrink: 0 }} />
+          <span>{dragSourcePath?.split('/').pop()?.replace('.md', '') || dragSourcePath}</span>
         </div>
       )}
 
-      {/* Context Menu — backdrop catches clicks to close */}
-      {contextMenu && (
-        <div
-          onClick={() => setContextMenu(null)}
-          style={{ position: 'fixed', inset: 0, zIndex: 399 }}
-        >
-          <div
-            style={{
-              position: 'fixed',
-              left: contextMenu.x,
-              top: contextMenu.y,
-              zIndex: 400,
-              background: 'var(--color-contentBg)',
-              border: '1px solid var(--color-border)',
-              borderRadius: tokens.radius.md,
-              boxShadow: '0 4px 16px var(--color-shadow)',
-              padding: 4,
-              minWidth: 160,
-            }}
-            onClick={e => e.stopPropagation()}
-          >
-            <button
-              onClick={() => {
-                const { path, fileCount } = contextMenu
-                const name = path.split('/').pop() || path
-                setContextMenu(null)
-                if (fileCount > 0) {
-                  alert(`文件夹 "${name}" 不为空（包含 ${fileCount} 个文件），无法删除。\n请先清空文件夹内的文件后再试。`)
-                } else {
-                  setConfirmDeletePath({ path, name })
-                }
-              }}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 8,
-                width: '100%', padding: '8px 12px',
-                borderRadius: tokens.radius.sm,
-                fontSize: tokens.fontSize.sm,
-                color: 'var(--color-danger)',
-                cursor: 'pointer',
-                background: 'none', border: 'none', fontFamily: 'inherit',
-                textAlign: 'left' as const,
-              }}
-              onMouseEnter={e => { e.currentTarget.style.background = 'var(--color-sidebarHover)' }}
-              onMouseLeave={e => { e.currentTarget.style.background = 'none' }}
-            >
-            🗑 删除文件夹
-          </button>
-          </div>
-        </div>
+      </>
       )}
 
       {/* Delete confirmation dialog */}
@@ -443,19 +493,23 @@ export function FileTree() {
             padding: 24, minWidth: 300, maxWidth: 400,
           }}>
             <p style={{ margin: '0 0 20px', fontSize: tokens.fontSize.sm, color: 'var(--color-textSecondary)', textAlign: 'center' }}>
-              确定删除文件夹吗？
+              {confirmDeletePath.isReference
+                ? t.fileTree.deleteReferenceConfirm(confirmDeletePath.name)
+                : confirmDeletePath.isDir
+                  ? t.fileTree.deleteFolderConfirm
+                  : t.fileTree.deleteFileConfirm(confirmDeletePath.name)}
             </p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
               <button onClick={() => setConfirmDeletePath(null)} style={{
                 padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm,
                 fontWeight: 500, cursor: 'pointer', background: 'transparent',
                 color: 'var(--color-textSecondary)', border: 'none', fontFamily: 'inherit',
-              }}>取消</button>
+              }}>{t.common.cancel}</button>
               <button onClick={handleConfirmDelete} style={{
                 padding: '8px 20px', borderRadius: tokens.radius.md, fontSize: tokens.fontSize.sm,
                 fontWeight: 600, cursor: 'pointer', background: 'var(--color-danger)',
                 color: '#FFF', border: 'none', fontFamily: 'inherit',
-              }}>删除</button>
+              }}>{t.common.delete}</button>
             </div>
           </div>
         </div>

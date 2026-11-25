@@ -7,7 +7,9 @@ export type {
   SearchArchive,
   TagIndex,
   ViewMode,
-  EditorMode,
+  WorkspaceInfo,
+  ReferenceInfo,
+  ReferenceCheckResult,
   IStorageAdapter,
 } from './models'
 
@@ -31,12 +33,19 @@ export {
   fetchUrlCmd,
   exportZipCmd,
   exportHtmlCmd,
+  addReferenceCmd,
+  convertReferenceCmd,
+  deleteReferenceCmd,
+  checkReferencesCmd,
+  getReferenceInfoCmd,
+  markReferenceSyncedCmd,
 } from './TauriStorageAdapter'
 
 // Business Managers
-export { FileManager } from './FileManager'
+export { FileManager, mergeReferenceStatus } from './FileManager'
 export { ConfigManager } from './ConfigManager'
 export { VirtualFolderManager } from './VirtualFolderManager'
 export { SearchEngine, searchEngine } from './SearchEngine'
 export { TagManager, tagManager } from './TagManager'
 export { ImportExport, importExport } from './ImportExport'
+export { workspaceManager, WORKSPACE_NAME_EMPTY, WORKSPACE_NAME_TOO_LONG } from './WorkspaceManager'

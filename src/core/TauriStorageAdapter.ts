@@ -129,6 +129,69 @@ export async function exportHtmlCmd(filePath: string, outputPath: string, option
   })
 }
 
+// ---- Workspace commands ----
+
+export async function listWorkspacesCmd(): Promise<import('./models').WorkspaceInfo[]> {
+  return invoke<import('./models').WorkspaceInfo[]>('list_workspaces')
+}
+
+export async function createWorkspaceCmd(name: string): Promise<import('./models').WorkspaceInfo> {
+  return invoke<import('./models').WorkspaceInfo>('create_workspace', { name })
+}
+
+export async function deleteWorkspaceCmd(name: string): Promise<void> {
+  return invoke<void>('delete_workspace', { name })
+}
+
+export async function renameWorkspaceCmd(oldName: string, newName: string): Promise<void> {
+  return invoke<void>('rename_workspace', { oldName, newName })
+}
+
+export async function getActiveWorkspaceCmd(): Promise<string | null> {
+  return invoke<string | null>('get_active_workspace')
+}
+
+export async function setActiveWorkspaceCmd(name: string | null): Promise<void> {
+  return invoke<void>('set_active_workspace', { name })
+}
+
+// ---- Workspace order commands ----
+
+export async function getWorkspaceOrderCmd(): Promise<string[]> {
+  return invoke<string[]>('get_workspace_order')
+}
+
+export async function saveWorkspaceOrderCmd(order: string[]): Promise<void> {
+  return invoke<void>('save_workspace_order', { order })
+}
+
+// ---- Reference commands ----
+
+export async function addReferenceCmd(sourcePath: string, targetSubdir: string): Promise<string> {
+  return invoke<string>('add_reference', { sourcePath, targetSubdir })
+}
+
+export async function convertReferenceCmd(filePath: string): Promise<string> {
+  return invoke<string>('convert_reference', { filePath })
+}
+
+export async function deleteReferenceCmd(filePath: string): Promise<void> {
+  return invoke<void>('delete_reference', { filePath })
+}
+
+export async function checkReferencesCmd(): Promise<import('./models').ReferenceCheckResult[]> {
+  return invoke<import('./models').ReferenceCheckResult[]>('check_references')
+}
+
+export async function getReferenceInfoCmd(filePath: string): Promise<import('./models').ReferenceInfo | null> {
+  return invoke<import('./models').ReferenceInfo | null>('get_reference_info', { filePath })
+}
+
+/** Refresh stored source_modified_at to current mtime — clears the red dot. */
+export async function markReferenceSyncedCmd(filePath: string): Promise<void> {
+  return invoke<void>('mark_reference_synced', { filePath })
+}
+
 // ---- IStorageAdapter Implementation ----
 
 export const TauriStorageAdapter: IStorageAdapter = {
@@ -141,14 +204,17 @@ export const TauriStorageAdapter: IStorageAdapter = {
 
   // For desktop, we use the Rust metadata JSON files directly
   // so these KV methods are thin wrappers that delegate to Rust commands
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   getItem: async (_key: string): Promise<string | null> => {
     // Metadata is managed by Rust commands (tags, archives)
     // Individual KV access not needed; use specific tag/archive commands instead
     return null
   },
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   setItem: async (_key: string, _value: string): Promise<void> => {
     // No-op: use specific Rust commands
   },
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   removeItem: async (_key: string): Promise<void> => {
     // No-op: use specific Rust commands
   },

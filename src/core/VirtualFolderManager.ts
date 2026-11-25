@@ -55,7 +55,9 @@ export class VirtualFolderManager {
    * Build a hierarchical tree combining virtual folders and physical files.
    */
   buildTree(
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     _virtualFolders: VirtualFolder[],
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     _fileNodes: { name: string; path: string }[],
   ): TreeNode[] {
     // Implementation for Phase 3 (UI integration)

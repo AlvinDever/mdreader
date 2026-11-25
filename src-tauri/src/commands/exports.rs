@@ -1,20 +1,10 @@
 use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
-fn files_dir(_app: &tauri::AppHandle) -> PathBuf {
-    let home = dirs_next().unwrap_or_else(|| PathBuf::from("."));
-    home.join(".mdreader").join("files")
-}
+use super::workspace;
 
-fn dirs_next() -> Option<PathBuf> {
-    #[cfg(target_os = "windows")]
-    {
-        std::env::var("USERPROFILE").ok().map(PathBuf::from)
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        std::env::var("HOME").ok().map(PathBuf::from)
-    }
+fn files_dir(app: &tauri::AppHandle) -> PathBuf {
+    workspace::files_dir(app)
 }
 
 #[tauri::command]
